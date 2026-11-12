@@ -14,6 +14,10 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 
+		<!-- CommunityToolkit.Mvvm 的 [ObservableProperty] 在 WinUI AOT 场景会提示 MVVMTK0045；
+		     本项目未启用 Native AOT 发布，这里显式忽略该源生成器提示。 -->
+		<NoWarn>$(NoWarn);MVVMTK0045</NoWarn>
+
 		<!-- Display name -->
 		<ApplicationTitle>健康记录</ApplicationTitle>
 
