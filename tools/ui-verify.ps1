@@ -46,9 +46,14 @@ function Get-Root {
 }
 
 function Find-Element([string]$text) {
-    $root = Get-Root
-    $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-    $all | Where-Object { $_.Current.Name -eq $text } | Select-Object -First 1
+    for ($attempt = 0; $attempt -lt 6; $attempt++) {
+        $root = Get-Root
+        $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+        $found = $all | Where-Object { $_.Current.Name -eq $text } | Select-Object -First 1
+        if ($found) { return $found }
+        Start-Sleep -Milliseconds 400
+    }
+    return $null
 }
 
 function Find-ItemContaining([string]$text) {
@@ -134,8 +139,21 @@ foreach ($rawStep in $Steps.Split(';')) {
             Start-Sleep -Milliseconds 1200
             "click -> $arg"
         }
-        'into' {
-            $element = Find-ItemContaining $arg
+        'edits' {
+            # 依次设置页面中前 N 个输入框的值，例如 "edits 118,76"
+            $values = $arg.Split(',')
+            $root = Get-Root
+            $edits = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+                (New-Object System.Windows.Automation.PropertyCondition(
+                    [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                    [System.Windows.Automation.ControlType]::Edit)))
+            for ($i = 0; $i -lt $values.Count -and $i -lt $edits.Count; $i++) {
+                $edits[$i].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($values[$i])
+                Start-Sleep -Milliseconds 200
+            }
+            "edits -> $arg"
+        }
+        'into' {            $element = Find-ItemContaining $arg
             if (-not $element) { throw "未找到列表项: $arg" }
             $pattern = $element.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
             $pattern.ScrollIntoView()

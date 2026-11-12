@@ -28,6 +28,7 @@ public partial class MetricDetailViewModel : ObservableObject
 
     private HealthMetric? _metric;
     private string _metricId = string.Empty;
+    private bool _chartBuilt;
 
     public MetricDetailViewModel(
         IHealthMetricService metricService,
@@ -230,7 +231,7 @@ public partial class MetricDetailViewModel : ObservableObject
             var latest = await _metricService.GetLatestRecordAsync(metric.Id).ConfigureAwait(true);
 
             UpdateSummary(metric, latest);
-            UpdateChart(metric, records);
+            UpdateChartData(metric, records);
             UpdateTimeline(metric, records);
         }
         finally
@@ -278,7 +279,11 @@ public partial class MetricDetailViewModel : ObservableObject
         ArrowGlyph = abnormality.ArrowGlyph;
     }
 
-    private void UpdateChart(HealthMetric metric, IReadOnlyList<MetricRecord> records)
+    /// <summary>
+    /// 只更新图表数据点。Series / Axes 只在首次加载时构建一次：
+    /// 反复重建 ISeries 会让 LiveCharts 的系列与已绑定的 ObservableCollection 失去同步，导致曲线不再刷新。
+    /// </summary>
+    private void UpdateChartData(HealthMetric metric, IReadOnlyList<MetricRecord> records)
     {
         PrimaryPoints.Clear();
         SecondaryPoints.Clear();
@@ -306,6 +311,15 @@ public partial class MetricDetailViewModel : ObservableObject
             }
         }
 
+        if (!_chartBuilt)
+        {
+            BuildChart(metric);
+            _chartBuilt = true;
+        }
+    }
+
+    private void BuildChart(HealthMetric metric)
+    {
         var accentSk = new SKColor(
             (byte)(AccentColor.Red * 255),
             (byte)(AccentColor.Green * 255),
