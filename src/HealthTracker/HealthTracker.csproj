@@ -4,8 +4,8 @@
 		<!-- 默认只构建 Windows 目标（当前开发机已安装 maui-windows 工作负载）。
 		     需要构建 Android/iOS/MacCatalyst 时，追加 -p:EnableMobileTargets=true，
 		     并先安装对应工作负载：dotnet workload install maui-android maui-ios maui-maccatalyst -->
-		<TargetFrameworks>net10.0-windows10.0.19041.0</TargetFrameworks>
-		<TargetFrameworks Condition="'$(EnableMobileTargets)' == 'true'">net10.0-android;net10.0-ios;net10.0-maccatalyst;net10.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks>net11.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks Condition="'$(EnableMobileTargets)' == 'true'">net11.0-android;net11.0-ios;net11.0-maccatalyst;net11.0-windows10.0.19041.0</TargetFrameworks>
 
 		<OutputType>Exe</OutputType>
 		<RootNamespace>HealthTracker</RootNamespace>

@@ -4,7 +4,7 @@ using HealthTracker.Models;
 namespace HealthTracker.Controls;
 
 /// <summary>
-/// 指标类型图标（纯视图控件）：按指标类型切换折线 / 心形 / 水滴图标，并按指标主题色着色。
+/// 指标类型图标（纯视图控件）：按指标类型切换折线 / 心形 / 水滴 / 档位图标，并按指标主题色着色。
 /// 仅包含视图逻辑，不涉及业务规则。
 /// </summary>
 public partial class MetricTypeIcon : ContentView
@@ -62,6 +62,7 @@ public partial class MetricTypeIcon : ContentView
         SinglePath.IsVisible = MetricType == MetricType.SingleNumeric;
         DualPath.IsVisible = MetricType == MetricType.DualNumeric;
         BooleanPath.IsVisible = MetricType == MetricType.Boolean;
+        CategoricalPath.IsVisible = MetricType == MetricType.Categorical;
     }
 
     private void UpdateColors()
@@ -76,5 +77,6 @@ public partial class MetricTypeIcon : ContentView
         SinglePath.Stroke = new SolidColorBrush(AccentColor);
         DualPath.Fill = new SolidColorBrush(AccentColor);
         BooleanPath.Fill = new SolidColorBrush(AccentColor);
+        CategoricalPath.Stroke = new SolidColorBrush(AccentColor);
     }
 }

@@ -133,13 +133,16 @@
                         <Label Text="{Binding ChartAxisTitle}" Style="{StaticResource TinyCaption}" />
                         <Label Text="{Binding ChartHint}"
                                Style="{StaticResource TinyCaption}"
-                               IsVisible="{Binding IsBoolean}" />
+                               IsVisible="{Binding ShowChartHint}" />
 
                         <lvc:CartesianChart HeightRequest="230"
                                             Series="{Binding Series}"
                                             XAxes="{Binding XAxes}"
                                             YAxes="{Binding YAxes}"
                                             TooltipPosition="Top"
+                                            TooltipTextSize="12"
+                                            TooltipTextPaint="{Binding TooltipTextPaint}"
+                                            TooltipBackgroundPaint="{Binding TooltipBackgroundPaint}"
                                             LegendPosition="Hidden"
                                             ZoomMode="None" />
                     </VerticalStackLayout>

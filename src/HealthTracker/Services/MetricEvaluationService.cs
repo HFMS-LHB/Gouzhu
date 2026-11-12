@@ -36,6 +36,16 @@ public class MetricEvaluationService : IMetricEvaluationService
             };
         }
 
+        if (metric.Type == MetricType.Categorical)
+        {
+            // 定性 / 多分类：档位自身带"是否异常"标记（例如 1+ 及以上为异常）。
+            var category = metric.FindCategory(record.CategoryValue);
+            return new AbnormalityResult
+            {
+                CategoryAbnormal = category?.IsAbnormal == true
+            };
+        }
+
         var primary = Evaluate(record.Value1, metric.MinNormal, metric.MaxNormal);
 
         var hasSecond = metric.Type == MetricType.DualNumeric;
@@ -87,6 +97,7 @@ public class MetricEvaluationService : IMetricEvaluationService
             false => "阴性 (-)",
             _ => "--"
         },
+        MetricType.Categorical => string.IsNullOrWhiteSpace(record.CategoryValue) ? "--" : record.CategoryValue!,
         _ => FormatValue(record.Value1)
     };
 }

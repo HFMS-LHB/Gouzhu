@@ -42,15 +42,26 @@ public class HealthMetric
     /// <summary>双数值指标中第二个数值的显示名（如 "舒张压"）。</summary>
     public string? Value2Label { get; set; }
 
+    /// <summary>
+    /// 定性 / 多分类指标的档位定义（JSON 数组，见 <see cref="MetricCategory"/>）。
+    /// 例如：[{"label":"-","level":0,"isAbnormal":false},{"label":"1+","level":1,"isAbnormal":true}]。
+    /// </summary>
+    public string? CategoryOptions { get; set; }
+
     /// <summary>仪表盘中的排序序号（升序）。</summary>
     public int SortOrder { get; set; }
 
-    /// <summary>第一个数值的显示名（单数值型也复用该名称）。</summary>
+    /// <summary>解析后的档位列表（定性指标使用）。</summary>
     [NotMapped]
-    public string PrimaryLabel =>
-        string.IsNullOrWhiteSpace(Value1Label)
-            ? (Type == MetricType.Boolean ? "结果" : "数值")
-            : Value1Label!;
+    public IReadOnlyList<MetricCategory> Categories => MetricCategorySerializer.Deserialize(CategoryOptions);
+
+    /// <summary>第一个数值的显示名（定性指标的显示名固定为"结果"）。</summary>
+    [NotMapped]
+    public string PrimaryLabel => Type switch
+    {
+        MetricType.Boolean or MetricType.Categorical => "结果",
+        _ => string.IsNullOrWhiteSpace(Value1Label) ? "数值" : Value1Label!
+    };
 
     /// <summary>第二个数值的显示名。</summary>
     [NotMapped]
@@ -65,7 +76,7 @@ public class HealthMetric
     [NotMapped]
     public bool HasSecondaryRange => MinNormal2.HasValue || MaxNormal2.HasValue;
 
-    /// <summary>正常范围的可读文本，如 "90 ~ 120"。</summary>
+    /// <summary>正常范围 / 正常档位的可读文本，如 "90 ~ 120" 或 "阴性为正常"。</summary>
     [NotMapped]
     public string NormalRangeText
     {
@@ -74,6 +85,19 @@ public class HealthMetric
             if (Type == MetricType.Boolean)
             {
                 return "阴性为正常";
+            }
+
+            if (Type == MetricType.Categorical)
+            {
+                var categories = Categories;
+                var normalLabels = categories.Where(c => !c.IsAbnormal).Select(c => c.Label).ToList();
+
+                return normalLabels.Count switch
+                {
+                    0 => "所有档位均为异常",
+                    _ when normalLabels.Count == categories.Count => "所有档位均为正常",
+                    _ => $"正常：{string.Join(" / ", normalLabels)}"
+                };
             }
 
             if (!HasPrimaryRange && !HasSecondaryRange)
@@ -97,6 +121,21 @@ public class HealthMetric
             return Describe(MinNormal, MaxNormal);
         }
     }
+
+    /// <summary>按档位名称查找档位定义。</summary>
+    public MetricCategory? FindCategory(string? label)
+    {
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            return null;
+        }
+
+        return Categories.FirstOrDefault(c => string.Equals(c.Label, label, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>按档位序号查找档位定义。</summary>
+    public MetricCategory? FindCategoryByLevel(int level) =>
+        Categories.FirstOrDefault(c => c.Level == level);
 
     public HealthMetric Clone() => (HealthMetric)MemberwiseClone();
 }

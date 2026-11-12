@@ -28,6 +28,7 @@ public class HealthDbContext : DbContext
             entity.Property(e => e.Name).IsRequired().HasMaxLength(64);
             entity.Property(e => e.Unit).HasMaxLength(32);
             entity.Property(e => e.ColorHex).HasMaxLength(16);
+            entity.Property(e => e.CategoryOptions).HasMaxLength(2048);
             entity.Property(e => e.Type).HasConversion<int>();
         });
 
@@ -37,6 +38,7 @@ public class HealthDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id).IsRequired();
             entity.Property(e => e.Note).HasMaxLength(512);
+            entity.Property(e => e.CategoryValue).HasMaxLength(64);
             entity.HasIndex(e => e.MetricId);
             entity.HasIndex(e => e.RecordTime);
 

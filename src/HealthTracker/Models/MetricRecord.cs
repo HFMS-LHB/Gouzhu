@@ -27,6 +27,9 @@ public class MetricRecord
     /// <summary>true：阳性(+)；false：阴性(-)；null：未填写。</summary>
     public bool? IsPositive { get; set; }
 
+    /// <summary>定性 / 多分类指标选中的档位名称（如 "2+"、"弱阳性"）。</summary>
+    public string? CategoryValue { get; set; }
+
     /// <summary>备注。</summary>
     public string? Note { get; set; }
 }

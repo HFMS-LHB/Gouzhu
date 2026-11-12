@@ -32,11 +32,15 @@ public sealed class AbnormalityResult
     /// <summary>阴阳性指标是否为阳性（阳性视为异常）。</summary>
     public bool BooleanAbnormal { get; init; }
 
-    /// <summary>是否异常（任一数值超标 / 阳性 即为异常）。</summary>
+    /// <summary>定性 / 多分类指标选中的档位是否标记为异常。</summary>
+    public bool CategoryAbnormal { get; init; }
+
+    /// <summary>是否异常（任一数值超标 / 阳性 / 异常档位 即为异常）。</summary>
     public bool IsAbnormal =>
         PrimaryDirection != AbnormalDirection.None
         || SecondaryDirection != AbnormalDirection.None
-        || BooleanAbnormal;
+        || BooleanAbnormal
+        || CategoryAbnormal;
 
     /// <summary>第一数值是否异常。</summary>
     public bool IsPrimaryAbnormal => PrimaryDirection != AbnormalDirection.None;
@@ -54,7 +58,9 @@ public sealed class AbnormalityResult
                 ? AbnormalDirection.Low
                 : BooleanAbnormal
                     ? AbnormalDirection.High
-                    : AbnormalDirection.None;
+                    : CategoryAbnormal
+                        ? AbnormalDirection.High
+                        : AbnormalDirection.None;
 
     /// <summary>箭头字符（↑ / ↓）。</summary>
     public string ArrowGlyph => ArrowDirection switch

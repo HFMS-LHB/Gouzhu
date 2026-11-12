@@ -107,6 +107,7 @@ public class HealthMetricService : IHealthMetricService
             existing.ColorHex = metric.ColorHex;
             existing.Value1Label = metric.Value1Label;
             existing.Value2Label = metric.Value2Label;
+            existing.CategoryOptions = metric.CategoryOptions;
             existing.SortOrder = metric.SortOrder;
         }
 

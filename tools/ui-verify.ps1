@@ -121,6 +121,12 @@ foreach ($rawStep in $Steps.Split(';')) {
     $arg = if ($parts.Count -gt 1) { $parts[1] } else { '' }
 
     switch ($verb) {
+        'move' {
+            $coords = $arg.Split(',')
+            [Win32Ui]::SetCursorPos([int]($script:rect.Left + [double]$coords[0]), [int]($script:rect.Top + [double]$coords[1])) | Out-Null
+            Start-Sleep -Milliseconds 900
+            "move -> $arg"
+        }
         'wait' { Start-Sleep -Seconds ([double]$arg) }
         'scroll' { Invoke-Scroll ([int]$arg) }
         'tab' {
@@ -139,6 +145,21 @@ foreach ($rawStep in $Steps.Split(';')) {
             Start-Sleep -Milliseconds 1200
             "click -> $arg"
         }
+        'setedit' {
+            # 设置第 N 个输入框（0 开始）的值，可包含任意字符：setedit 0 测试指标
+            $parts2 = $arg.Split(' ', 2)
+            $index = [int]$parts2[0]
+            $value = if ($parts2.Count -gt 1) { $parts2[1] } else { '' }
+            $root = Get-Root
+            $edits = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+                (New-Object System.Windows.Automation.PropertyCondition(
+                    [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                    [System.Windows.Automation.ControlType]::Edit)))
+            if ($index -ge $edits.Count) { throw "输入框不足: 需要索引 $index，实际 $($edits.Count) 个" }
+            $edits[$index].GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($value)
+            Start-Sleep -Milliseconds 400
+            "setedit -> [$index] $value"
+        }
         'edits' {
             # 依次设置页面中前 N 个输入框的值，例如 "edits 118,76"
             $values = $arg.Split(',')
@@ -153,11 +174,38 @@ foreach ($rawStep in $Steps.Split(';')) {
             }
             "edits -> $arg"
         }
-        'into' {            $element = Find-ItemContaining $arg
+        'into' {
+            $element = $null
+            for ($attempt = 0; $attempt -lt 10; $attempt++) {
+                $element = Find-ItemContaining $arg
+                if ($element) {
+                    $b = $element.Current.BoundingRectangle
+                    if (-not ([double]::IsInfinity($b.X) -or [double]::IsInfinity($b.Y))) { break }
+                    try {
+                        $element.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView()
+                    } catch { }
+                    Start-Sleep -Milliseconds 500
+                    continue
+                }
+
+                # 目标项尚未实例化：滚动列表继续找
+                $root = Get-Root
+                $list = $root.FindFirst(
+                    [System.Windows.Automation.TreeScope]::Descendants,
+                    (New-Object System.Windows.Automation.PropertyCondition(
+                        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                        [System.Windows.Automation.ControlType]::List)))
+                if ($list) {
+                    try {
+                        $scroll = $list.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+                        $scroll.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount,
+                                       [System.Windows.Automation.ScrollAmount]::LargeIncrement)
+                    } catch { }
+                }
+                Start-Sleep -Milliseconds 500
+            }
+
             if (-not $element) { throw "未找到列表项: $arg" }
-            $pattern = $element.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
-            $pattern.ScrollIntoView()
-            Start-Sleep -Milliseconds 800
             "into -> $arg"
         }
         'itemclick' {

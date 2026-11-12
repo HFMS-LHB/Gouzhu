@@ -43,6 +43,7 @@ public sealed class RecordItemViewModel
                 false => "阴性 (-)",
                 _ => "--"
             },
+            MetricType.Categorical => string.IsNullOrWhiteSpace(record.CategoryValue) ? "--" : record.CategoryValue!,
             _ => $"{evaluator.FormatValue(record.Value1)}{FormatUnit(metric, " ")}"
         };
     }

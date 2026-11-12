@@ -1,10 +1,12 @@
+using System.Data;
+using System.Data.Common;
 using HealthTracker.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace HealthTracker.Data;
 
 /// <summary>
-/// 数据库初始化：建库 + 首次运行时写入示例数据，便于直接查看图表效果。
+/// 数据库初始化：建库 + 轻量结构升级 + 首次运行时写入示例数据。
 /// </summary>
 public interface IDatabaseInitializer
 {
@@ -26,10 +28,65 @@ public class DatabaseInitializer : IDatabaseInitializer
 
         await db.Database.EnsureCreatedAsync(cancellationToken).ConfigureAwait(false);
 
+        // 旧版本数据库缺少新增列时自动补齐（只做追加列的轻量升级，不破坏已有数据）
+        await UpgradeSchemaAsync(db, cancellationToken).ConfigureAwait(false);
+
         if (!await db.HealthMetrics.AnyAsync(cancellationToken).ConfigureAwait(false))
         {
             await SeedDemoDataAsync(db, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    private static async Task UpgradeSchemaAsync(HealthDbContext db, CancellationToken cancellationToken)
+    {
+        var connection = db.Database.GetDbConnection();
+        var shouldClose = connection.State != ConnectionState.Open;
+
+        if (shouldClose)
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        try
+        {
+            await EnsureColumnAsync(connection, "HealthMetrics", "CategoryOptions", "TEXT NULL", cancellationToken)
+                .ConfigureAwait(false);
+            await EnsureColumnAsync(connection, "MetricRecords", "CategoryValue", "TEXT NULL", cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            if (shouldClose)
+            {
+                await connection.CloseAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static async Task EnsureColumnAsync(
+        DbConnection connection,
+        string table,
+        string column,
+        string definition,
+        CancellationToken cancellationToken)
+    {
+        using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = $"PRAGMA table_info(\"{table}\");";
+
+            using var reader = await pragma.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (string.Equals(reader.GetString(1), column, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+            }
+        }
+
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {definition};";
+        await alter.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -121,26 +178,60 @@ public class DatabaseInitializer : IDatabaseInitializer
             SortOrder = 6
         };
 
+        // 定性 / 多分类：尿蛋白 -、±、1+、2+、3+、4+（± 及以上视为异常）
         var urineProtein = new HealthMetric
         {
             Name = "尿蛋白定性",
             Unit = string.Empty,
-            Type = MetricType.Boolean,
+            Type = MetricType.Categorical,
             ColorHex = "#DB2777",
-            SortOrder = 7
+            SortOrder = 7,
+            CategoryOptions = MetricCategorySerializer.Serialize(
+                MetricCategorySerializer.ParseLabels("-,±,1+,2+,3+,4+")
+                    .Select(c => new MetricCategory { Label = c.Label, Level = c.Level, IsAbnormal = c.Level >= 1 }))
+        };
+
+        // 定性：大便隐血 阴性 / 弱阳性 / 阳性（阳性档位视为异常）
+        var occultBlood = new HealthMetric
+        {
+            Name = "大便隐血",
+            Unit = string.Empty,
+            Type = MetricType.Categorical,
+            ColorHex = "#B91C1C",
+            SortOrder = 8,
+            CategoryOptions = MetricCategorySerializer.Serialize(
+                MetricCategorySerializer.ParseLabels("阴性,弱阳性,阳性")
+                    .Select(c => new MetricCategory { Label = c.Label, Level = c.Level, IsAbnormal = c.Level >= 1 }))
+        };
+
+        // 阴阳性：乙肝表面抗原
+        var hbsAg = new HealthMetric
+        {
+            Name = "乙肝表面抗原",
+            Unit = string.Empty,
+            Type = MetricType.Boolean,
+            ColorHex = "#0EA5E9",
+            SortOrder = 9
         };
 
         var metrics = new[]
         {
-            weight, bloodPressure, creatinine, protein24H,
-            egfr, proteinCreatinineRatio, uricAcid, urineProtein
+            weight, bloodPressure, creatinine, protein24H, egfr, proteinCreatinineRatio,
+            uricAcid, urineProtein, occultBlood, hbsAg
         };
 
         db.HealthMetrics.AddRange(metrics);
 
         var records = new List<MetricRecord>();
 
-        void Add(HealthMetric metric, DateTime time, double? v1 = null, double? v2 = null, bool? positive = null, string? note = null)
+        void Add(
+            HealthMetric metric,
+            DateTime time,
+            double? v1 = null,
+            double? v2 = null,
+            bool? positive = null,
+            string? category = null,
+            string? note = null)
             => records.Add(new MetricRecord
             {
                 MetricId = metric.Id,
@@ -148,6 +239,7 @@ public class DatabaseInitializer : IDatabaseInitializer
                 Value1 = v1,
                 Value2 = v2,
                 IsPositive = positive,
+                CategoryValue = category,
                 Note = note
             });
 
@@ -202,10 +294,21 @@ public class DatabaseInitializer : IDatabaseInitializer
             Add(uricAcid, today.AddDays(-daysAgo).AddHours(8).AddMinutes(45), value);
         }
 
-        // 尿蛋白定性（阴阳性）
-        Add(urineProtein, today.AddHours(9).AddMinutes(20), positive: false, note: "晨尿");
-        Add(urineProtein, today.AddDays(-7).AddHours(9), positive: true, note: "晨尿，复查");
-        Add(urineProtein, today.AddDays(-14).AddHours(9).AddMinutes(5), positive: false);
+        // 尿蛋白定性（-、±、1+、2+ …）
+        Add(urineProtein, today.AddDays(-1).AddHours(9), category: "1+", note: "晨尿");
+        Add(urineProtein, today.AddDays(-5).AddHours(9), category: "±");
+        Add(urineProtein, today.AddDays(-9).AddHours(9), category: "2+", note: "感冒期间");
+        Add(urineProtein, today.AddDays(-13).AddHours(9), category: "-", note: "晨尿");
+        Add(urineProtein, today.AddDays(-18).AddHours(9), category: "1+");
+
+        // 大便隐血
+        Add(occultBlood, today.AddDays(-2).AddHours(10), category: "阴性");
+        Add(occultBlood, today.AddDays(-8).AddHours(10), category: "弱阳性");
+        Add(occultBlood, today.AddDays(-15).AddHours(10), category: "阴性");
+
+        // 乙肝表面抗原
+        Add(hbsAg, today.AddDays(-3).AddHours(8).AddMinutes(20), positive: false, note: "阴性为正常");
+        Add(hbsAg, today.AddDays(-30).AddHours(8), positive: false);
 
         db.MetricRecords.AddRange(records);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

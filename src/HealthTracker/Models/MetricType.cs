@@ -12,5 +12,8 @@ public enum MetricType
     DualNumeric = 1,
 
     /// <summary>阴阳性（如：尿蛋白定性 阴性/阳性）。</summary>
-    Boolean = 2
+    Boolean = 2,
+
+    /// <summary>定性 / 多分类（如：尿蛋白 -、±、1+、2+、3+、4+）。</summary>
+    Categorical = 3
 }

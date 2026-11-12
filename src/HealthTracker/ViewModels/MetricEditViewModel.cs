@@ -25,6 +25,16 @@ public partial class ColorOptionViewModel : ObservableObject
     private bool _isSelected;
 }
 
+/// <summary>编辑页里的一个档位（可切换是否视为异常）。</summary>
+public partial class CategoryEditorViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string _label = string.Empty;
+
+    [ObservableProperty]
+    private bool _isAbnormal;
+}
+
 /// <summary>
 /// 新建 / 编辑健康指标。
 /// </summary>
@@ -60,6 +70,8 @@ public partial class MetricEditViewModel : ObservableObject
 
     public ObservableCollection<ColorOptionViewModel> Palette { get; } = new();
 
+    public ObservableCollection<CategoryEditorViewModel> CategoryEditors { get; } = new();
+
     [ObservableProperty]
     private string _pageTitle = "新建指标";
 
@@ -83,6 +95,12 @@ public partial class MetricEditViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isBooleanType;
+
+    [ObservableProperty]
+    private bool _isCategoricalType;
+
+    [ObservableProperty]
+    private string _categoriesText = "阴性,弱阳性,阳性";
 
     [ObservableProperty]
     private string _minNormalText = string.Empty;
@@ -148,6 +166,12 @@ public partial class MetricEditViewModel : ObservableObject
         Value1Label = metric.Value1Label ?? string.Empty;
         Value2Label = metric.Value2Label ?? string.Empty;
         ApplyColor(metric.ColorHex);
+
+        if (metric.Type == MetricType.Categorical && metric.Categories.Count > 0)
+        {
+            CategoriesText = string.Join(",", metric.Categories.Select(c => c.Label));
+            RebuildCategoryEditors(metric.Categories);
+        }
     }
 
     private static string Format(double? value) => value.HasValue ? value.Value.ToString("0.##") : string.Empty;
@@ -158,6 +182,44 @@ public partial class MetricEditViewModel : ObservableObject
         IsSingleType = value == MetricType.SingleNumeric;
         IsDualType = value == MetricType.DualNumeric;
         IsBooleanType = value == MetricType.Boolean;
+        IsCategoricalType = value == MetricType.Categorical;
+
+        if (value == MetricType.Categorical && CategoryEditors.Count == 0)
+        {
+            RebuildCategoryEditors();
+        }
+    }
+
+    partial void OnCategoriesTextChanged(string value) => RebuildCategoryEditors();
+
+    /// <summary>根据档位文本重建编辑项（保留已有的异常标记）。</summary>
+    private void RebuildCategoryEditors(IReadOnlyList<MetricCategory>? source = null)
+    {
+        var parsed = MetricCategorySerializer.ParseLabels(CategoriesText);
+
+        CategoryEditors.Clear();
+
+        foreach (var category in parsed)
+        {
+            var abnormal = source?.FirstOrDefault(s =>
+                                string.Equals(s.Label, category.Label, StringComparison.OrdinalIgnoreCase))?.IsAbnormal
+                            ?? category.IsAbnormal;
+
+            CategoryEditors.Add(new CategoryEditorViewModel
+            {
+                Label = category.Label,
+                IsAbnormal = abnormal
+            });
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleCategoryAbnormal(CategoryEditorViewModel? item)
+    {
+        if (item is not null)
+        {
+            item.IsAbnormal = !item.IsAbnormal;
+        }
     }
 
     [RelayCommand]
@@ -167,6 +229,7 @@ public partial class MetricEditViewModel : ObservableObject
         {
             nameof(MetricType.DualNumeric) => MetricType.DualNumeric,
             nameof(MetricType.Boolean) => MetricType.Boolean,
+            nameof(MetricType.Categorical) => MetricType.Categorical,
             _ => MetricType.SingleNumeric
         };
     }
@@ -230,6 +293,14 @@ public partial class MetricEditViewModel : ObservableObject
             metric.MinNormal2 = IsDualType ? min2 : null;
             metric.MaxNormal2 = IsDualType ? max2 : null;
 
+            metric.CategoryOptions = IsCategoricalType
+                ? MetricCategorySerializer.Serialize(CategoryEditors.Select(e => new MetricCategory
+                {
+                    Label = e.Label,
+                    IsAbnormal = e.IsAbnormal
+                }))
+                : null;
+
             await _metricService.SaveMetricAsync(metric).ConfigureAwait(true);
             await _navigator.GoBackAsync().ConfigureAwait(true);
         }
@@ -270,6 +341,26 @@ public partial class MetricEditViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(Name))
         {
             return "请填写指标名称";
+        }
+
+        if (IsCategoricalType)
+        {
+            if (CategoryEditors.Count == 0)
+            {
+                return "请至少填写一个档位，例如：阴性,弱阳性,阳性";
+            }
+
+            if (CategoryEditors.Count == 1)
+            {
+                return "定性指标至少需要两个档位";
+            }
+
+            if (CategoryEditors.Any(e => string.IsNullOrWhiteSpace(e.Label)))
+            {
+                return "档位名称不能为空";
+            }
+
+            return null;
         }
 
         if (!IsNumericType)

@@ -43,7 +43,20 @@ public partial class MetricDetailViewModel : ObservableObject
 
         FromDate = DateTime.Today.AddDays(-90);
         ToDate = DateTime.Today;
+
+        // 提示框由 Skia 绘制，需要显式指定支持中文的字体族，否则系列名会显示成方块
+        TooltipTextPaint = new SolidColorPaint(SKColors.White)
+        {
+            FontFamily = Helpers.ChartFonts.CjkFamilyName
+        };
+        TooltipBackgroundPaint = new SolidColorPaint(new SKColor(31, 35, 51, 235));
     }
+
+    /// <summary>图表提示框文字画笔（含中文字体）。</summary>
+    public LiveChartsCore.Painting.Paint TooltipTextPaint { get; }
+
+    /// <summary>图表提示框背景画笔。</summary>
+    public LiveChartsCore.Painting.Paint TooltipBackgroundPaint { get; }
 
     public ObservableCollection<RecordDayGroupViewModel> RecordGroups { get; } = new();
 
@@ -90,6 +103,9 @@ public partial class MetricDetailViewModel : ObservableObject
     private bool _isBoolean;
 
     [ObservableProperty]
+    private bool _isCategorical;
+
+    [ObservableProperty]
     private bool _showSecondary;
 
     [ObservableProperty]
@@ -126,6 +142,9 @@ public partial class MetricDetailViewModel : ObservableObject
     private string _chartHint = string.Empty;
 
     [ObservableProperty]
+    private bool _showChartHint;
+
+    [ObservableProperty]
     private DateTime _fromDate;
 
     [ObservableProperty]
@@ -159,25 +178,7 @@ public partial class MetricDetailViewModel : ObservableObject
         }
 
         _metric = metric;
-        Title = metric.Name;
-        RecordButtonText = $"记录{metric.Name}";
-        PrimaryCaption = metric.PrimaryLabel;
-        SecondaryCaption = metric.SecondaryLabel;
-        UnitText = metric.Unit;
-        IsDual = metric.Type == MetricType.DualNumeric;
-        IsBoolean = metric.Type == MetricType.Boolean;
-        ShowSecondary = IsDual;
-        NormalRangeText = metric.NormalRangeText;
-        ChartTitle = $"{metric.Name}趋势";
-        ChartAxisTitle = metric.Type == MetricType.Boolean
-            ? string.Empty
-            : string.IsNullOrWhiteSpace(metric.Unit) ? metric.Name : $"{metric.Name}({metric.Unit})";
-        ChartHint = metric.Type == MetricType.Boolean ? "0 = 阴性　1 = 阳性" : string.Empty;
-
-        AccentColor = Helpers.ColorHelper.FromHex(metric.ColorHex);
-        AccentSoftColor = AccentColor.WithAlpha(0.12f);
-
-        BuildLegend(metric);
+        ApplyMetricDisplay(metric);
 
         FromDate = DateTime.Today.AddDays(-90);
         ToDate = DateTime.Today;
@@ -185,9 +186,61 @@ public partial class MetricDetailViewModel : ObservableObject
         await LoadDataAsync().ConfigureAwait(true);
     }
 
-    /// <summary>页面重新显示时刷新（例如刚新增了一条记录）。</summary>
-    public Task OnAppearingAsync() =>
-        string.IsNullOrEmpty(_metricId) || _metric is null ? Task.CompletedTask : LoadDataAsync();
+    /// <summary>
+    /// 页面重新显示时刷新：重新读取指标定义（可能在编辑页改过正常范围/档位），再刷新数据。
+    /// </summary>
+    public async Task OnAppearingAsync()
+    {
+        if (string.IsNullOrEmpty(_metricId) || _metric is null)
+        {
+            return;
+        }
+
+        var refreshed = await _metricService.GetMetricAsync(_metricId).ConfigureAwait(true);
+        if (refreshed is not null)
+        {
+            _metric = refreshed;
+            ApplyMetricDisplay(refreshed);
+        }
+
+        await LoadDataAsync().ConfigureAwait(true);
+    }
+
+    private void ApplyMetricDisplay(HealthMetric metric)
+    {
+        Title = metric.Name;
+        RecordButtonText = $"记录{metric.Name}";
+        PrimaryCaption = metric.PrimaryLabel;
+        SecondaryCaption = metric.SecondaryLabel;
+        UnitText = metric.Unit;
+        IsDual = metric.Type == MetricType.DualNumeric;
+        IsBoolean = metric.Type == MetricType.Boolean;
+        IsCategorical = metric.Type == MetricType.Categorical;
+        ShowSecondary = IsDual;
+        NormalRangeText = metric.NormalRangeText;
+        ChartTitle = $"{metric.Name}趋势";
+        ChartAxisTitle = metric.Type switch
+        {
+            MetricType.Boolean => string.Empty,
+            MetricType.Categorical => "档位",
+            _ => string.IsNullOrWhiteSpace(metric.Unit) ? metric.Name : $"{metric.Name}({metric.Unit})"
+        };
+        ChartHint = metric.Type switch
+        {
+            MetricType.Boolean => "0 = 阴性　1 = 阳性",
+            MetricType.Categorical => BuildCategoryHint(metric),
+            _ => string.Empty
+        };
+        ShowChartHint = !string.IsNullOrWhiteSpace(ChartHint);
+
+        AccentColor = Helpers.ColorHelper.FromHex(metric.ColorHex);
+        AccentSoftColor = AccentColor.WithAlpha(0.12f);
+
+        BuildLegend(metric);
+    }
+
+    private static string BuildCategoryHint(HealthMetric metric) =>
+        "档位：" + string.Join(" · ", metric.Categories.Select(c => $"{c.Level} {c.Label}"));
 
     private void BuildLegend(HealthMetric metric)
     {
@@ -198,9 +251,6 @@ public partial class MetricDetailViewModel : ObservableObject
             case MetricType.DualNumeric:
                 LegendItems.Add(new LegendItemViewModel(metric.PrimaryLabel, AccentColor));
                 LegendItems.Add(new LegendItemViewModel(metric.SecondaryLabel, SecondarySeriesColor));
-                break;
-            case MetricType.Boolean:
-                LegendItems.Add(new LegendItemViewModel(metric.Name, AccentColor));
                 break;
             default:
                 LegendItems.Add(new LegendItemViewModel(metric.Name, AccentColor));
@@ -256,14 +306,17 @@ public partial class MetricDetailViewModel : ObservableObject
 
         var abnormality = _evaluator.CheckAbnormal(latest, metric);
 
-        PrimaryValueText = metric.Type == MetricType.Boolean
-            ? latest.IsPositive switch
+        PrimaryValueText = metric.Type switch
+        {
+            MetricType.Boolean => latest.IsPositive switch
             {
                 true => "阳性",
                 false => "阴性",
                 _ => "--"
-            }
-            : _evaluator.FormatValue(latest.Value1);
+            },
+            MetricType.Categorical => string.IsNullOrWhiteSpace(latest.CategoryValue) ? "--" : latest.CategoryValue!,
+            _ => _evaluator.FormatValue(latest.Value1)
+        };
 
         SecondaryValueText = _evaluator.FormatValue(latest.Value2);
 
@@ -274,7 +327,8 @@ public partial class MetricDetailViewModel : ObservableObject
         IsDual = metric.Type == MetricType.DualNumeric;
         ShowSecondary = IsDual;
         IsAbnormal = abnormality.IsAbnormal;
-        IsPrimaryAbnormal = abnormality.IsPrimaryAbnormal;
+        IsPrimaryAbnormal =
+            abnormality.IsPrimaryAbnormal || abnormality.BooleanAbnormal || abnormality.CategoryAbnormal;
         IsSecondaryAbnormal = abnormality.IsSecondaryAbnormal;
         ArrowGlyph = abnormality.ArrowGlyph;
     }
@@ -290,11 +344,23 @@ public partial class MetricDetailViewModel : ObservableObject
 
         foreach (var record in records.OrderBy(r => r.RecordTime))
         {
-            if (metric.Type == MetricType.Boolean)
+            if (metric.Type is MetricType.Boolean or MetricType.Categorical)
             {
-                if (record.IsPositive.HasValue)
+                // 阴阳性 / 定性：把档位映射为序号，便于画阶梯图
+                if (metric.Type == MetricType.Boolean)
                 {
-                    PrimaryPoints.Add(new DateTimePoint(record.RecordTime, record.IsPositive.Value ? 1 : 0));
+                    if (record.IsPositive.HasValue)
+                    {
+                        PrimaryPoints.Add(new DateTimePoint(record.RecordTime, record.IsPositive.Value ? 1 : 0));
+                    }
+                }
+                else
+                {
+                    var category = metric.FindCategory(record.CategoryValue);
+                    if (category is not null)
+                    {
+                        PrimaryPoints.Add(new DateTimePoint(record.RecordTime, category.Level));
+                    }
                 }
 
                 continue;
@@ -325,13 +391,15 @@ public partial class MetricDetailViewModel : ObservableObject
             (byte)(AccentColor.Green * 255),
             (byte)(AccentColor.Blue * 255));
 
+        var isStepLine = metric.Type is MetricType.Boolean or MetricType.Categorical;
+
         var series = new List<ISeries>
         {
             CreateLineSeries(
                 metric.Type == MetricType.DualNumeric ? metric.PrimaryLabel : metric.Name,
                 PrimaryPoints,
                 accentSk,
-                metric.Type == MetricType.Boolean)
+                isStepLine)
         };
 
         if (metric.Type == MetricType.DualNumeric)
@@ -359,45 +427,85 @@ public partial class MetricDetailViewModel : ObservableObject
             }
         };
 
-        YAxes = new[]
+        YAxes = new[] { CreateYAxis(metric) };
+    }
+
+    /// <summary>
+    /// 构造 Y 轴：数值指标按真实数值，阴阳性固定 0/1，定性指标按档位序号（0..N-1）。
+    /// </summary>
+    private static Axis CreateYAxis(HealthMetric metric)
+    {
+        if (metric.Type == MetricType.Boolean)
         {
-            metric.Type == MetricType.Boolean
-                ? new Axis
-                {
-                    MinLimit = -0.2,
-                    MaxLimit = 1.2,
-                    MinStep = 1,
-                    Labeler = value => value >= 0.5 ? "1" : "0",
-                    LabelsPaint = new SolidColorPaint(AxisLabelColor),
-                    SeparatorsPaint = new SolidColorPaint(AxisSeparatorColor) { StrokeThickness = 1 },
-                    TextSize = 11
-                }
-                : new Axis
-                {
-                    Labeler = value => value.ToString("0.##"),
-                    LabelsPaint = new SolidColorPaint(AxisLabelColor),
-                    SeparatorsPaint = new SolidColorPaint(AxisSeparatorColor) { StrokeThickness = 1 },
-                    TextSize = 11
-                }
+            return new Axis
+            {
+                MinLimit = -0.2,
+                MaxLimit = 1.2,
+                MinStep = 1,
+                Labeler = value => value >= 0.5 ? "1" : "0",
+                LabelsPaint = new SolidColorPaint(AxisLabelColor),
+                SeparatorsPaint = new SolidColorPaint(AxisSeparatorColor) { StrokeThickness = 1 },
+                TextSize = 11
+            };
+        }
+
+        if (metric.Type == MetricType.Categorical)
+        {
+            var maxLevel = Math.Max(1, metric.Categories.Count - 1);
+
+            return new Axis
+            {
+                MinLimit = -0.2,
+                MaxLimit = maxLevel + 0.2,
+                MinStep = 1,
+                Labeler = value => value.ToString("0"),
+                LabelsPaint = new SolidColorPaint(AxisLabelColor),
+                SeparatorsPaint = new SolidColorPaint(AxisSeparatorColor) { StrokeThickness = 1 },
+                TextSize = 11
+            };
+        }
+
+        return new Axis
+        {
+            Labeler = value => value.ToString("0.##"),
+            LabelsPaint = new SolidColorPaint(AxisLabelColor),
+            SeparatorsPaint = new SolidColorPaint(AxisSeparatorColor) { StrokeThickness = 1 },
+            TextSize = 11
         };
     }
 
-    private static LineSeries<DateTimePoint> CreateLineSeries(
+    private static ISeries CreateLineSeries(
         string name,
         ObservableCollection<DateTimePoint> points,
         SKColor color,
         bool isStepLine)
     {
+        // 阴阳性 / 定性指标用阶梯线展示档位变化
+        if (isStepLine)
+        {
+            return new StepLineSeries<DateTimePoint>
+            {
+                Name = name,
+                Values = points,
+                Stroke = new SolidColorPaint(color, 2.5f),
+                Fill = null,
+                GeometrySize = 6,
+                GeometryStroke = new SolidColorPaint(color, 2),
+                GeometryFill = new SolidColorPaint(SKColors.White),
+                EnableNullSplitting = true
+            };
+        }
+
         return new LineSeries<DateTimePoint>
         {
             Name = name,
             Values = points,
-            Stroke = new SolidColorPaint(color, isStepLine ? 2.5f : 2.6f),
+            Stroke = new SolidColorPaint(color, 2.6f),
             Fill = null,
-            GeometrySize = isStepLine ? 6 : 7,
+            GeometrySize = 7,
             GeometryStroke = new SolidColorPaint(color, 2),
             GeometryFill = new SolidColorPaint(SKColors.White),
-            LineSmoothness = isStepLine ? 0 : 0.35,
+            LineSmoothness = 0.35,
             EnableNullSplitting = true
         };
     }

@@ -17,6 +17,7 @@ public sealed class MetricCardViewModel
 
         IsDual = metric.Type == MetricType.DualNumeric;
         IsBoolean = metric.Type == MetricType.Boolean;
+        IsCategorical = metric.Type == MetricType.Categorical;
         IsSingle = metric.Type == MetricType.SingleNumeric;
 
         PrimaryText = latestRecord is null
@@ -29,6 +30,9 @@ public sealed class MetricCardViewModel
                     false => "阴性",
                     _ => "--"
                 },
+                MetricType.Categorical => string.IsNullOrWhiteSpace(latestRecord.CategoryValue)
+                    ? "--"
+                    : latestRecord.CategoryValue!,
                 _ => evaluator.FormatValue(latestRecord.Value1)
             };
 
@@ -65,6 +69,8 @@ public sealed class MetricCardViewModel
 
     public bool IsBoolean { get; }
 
+    public bool IsCategorical { get; }
+
     public bool IsSingle { get; }
 
     public bool HasRecord => LatestRecord is not null;
@@ -75,7 +81,9 @@ public sealed class MetricCardViewModel
 
     public string TimeText { get; }
 
-    public bool IsPrimaryAbnormal => Abnormality.IsPrimaryAbnormal;
+    /// <summary>主值是否异常（数值超标 / 阳性 / 异常档位）。</summary>
+    public bool IsPrimaryAbnormal =>
+        Abnormality.IsPrimaryAbnormal || Abnormality.BooleanAbnormal || Abnormality.CategoryAbnormal;
 
     public bool IsSecondaryAbnormal => Abnormality.IsSecondaryAbnormal;
 
@@ -85,17 +93,18 @@ public sealed class MetricCardViewModel
 
     public string NormalRangeText => Metric.NormalRangeText;
 
-    /// <summary>该指标已记录的条数（指标管理页展示用）。</summary>
-    public int RecordCount { get; set; }
-
     public Color AccentColor { get; }
 
     public Color AccentSoftColor { get; }
+
+    /// <summary>该指标已记录的条数（指标管理页展示用）。</summary>
+    public int RecordCount { get; set; }
 
     public string TypeName => Metric.Type switch
     {
         MetricType.SingleNumeric => "单数值",
         MetricType.DualNumeric => "双数值",
+        MetricType.Categorical => "定性",
         _ => "阴阳性"
     };
 }

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -5,6 +6,23 @@ using HealthTracker.Models;
 using HealthTracker.Services;
 
 namespace HealthTracker.ViewModels;
+
+/// <summary>记录页里的一个档位选项。</summary>
+public partial class CategoryChoiceViewModel : ObservableObject
+{
+    public CategoryChoiceViewModel(MetricCategory category)
+    {
+        Label = category.Label;
+        IsAbnormal = category.IsAbnormal;
+    }
+
+    public string Label { get; }
+
+    public bool IsAbnormal { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
 
 /// <summary>
 /// 记录一条指标数据：根据指标类型动态渲染输入表单。
@@ -21,6 +39,8 @@ public partial class RecordEntryViewModel : ObservableObject
         _metricService = metricService;
         _navigator = navigator;
     }
+
+    public ObservableCollection<CategoryChoiceViewModel> Categories { get; } = new();
 
     [ObservableProperty]
     private string _title = "记录数据";
@@ -50,10 +70,16 @@ public partial class RecordEntryViewModel : ObservableObject
     private bool _isBoolean;
 
     [ObservableProperty]
+    private bool _isCategorical;
+
+    [ObservableProperty]
     private bool _isNumeric = true;
 
     [ObservableProperty]
     private bool _isPositive;
+
+    [ObservableProperty]
+    private string? _selectedCategoryLabel;
 
     [ObservableProperty]
     private DateTime _recordDate = DateTime.Today;
@@ -106,6 +132,7 @@ public partial class RecordEntryViewModel : ObservableObject
         SecondaryLabel = metric.SecondaryLabel;
         IsDual = metric.Type == MetricType.DualNumeric;
         IsBoolean = metric.Type == MetricType.Boolean;
+        IsCategorical = metric.Type == MetricType.Categorical;
         IsNumeric = metric.Type is MetricType.SingleNumeric or MetricType.DualNumeric;
         RangeHint = metric.NormalRangeText == "未设置" ? string.Empty : $"正常范围：{metric.NormalRangeText}";
         IsPositive = false;
@@ -115,8 +142,48 @@ public partial class RecordEntryViewModel : ObservableObject
         ValidationMessage = string.Empty;
         HasValidationError = false;
 
+        BuildCategoryChoices(metric);
+
         RecordDate = DateTime.Today;
         RecordTime = DateTime.Now.TimeOfDay;
+    }
+
+    private void BuildCategoryChoices(HealthMetric metric)
+    {
+        Categories.Clear();
+        SelectedCategoryLabel = null;
+
+        if (metric.Type != MetricType.Categorical)
+        {
+            return;
+        }
+
+        foreach (var category in metric.Categories)
+        {
+            Categories.Add(new CategoryChoiceViewModel(category));
+        }
+
+        // 默认选中第一个档位（通常是"阴性 / -"），用户可按实际结果切换
+        if (Categories.Count > 0)
+        {
+            SelectCategory(Categories[0]);
+        }
+    }
+
+    [RelayCommand]
+    private void SelectCategory(CategoryChoiceViewModel? choice)
+    {
+        if (choice is null)
+        {
+            return;
+        }
+
+        foreach (var item in Categories)
+        {
+            item.IsSelected = ReferenceEquals(item, choice);
+        }
+
+        SelectedCategoryLabel = choice.Label;
     }
 
     [RelayCommand]
@@ -152,9 +219,10 @@ public partial class RecordEntryViewModel : ObservableObject
                 MetricId = _metric.Id,
                 RecordTime = RecordDate.Date + RecordTime,
                 Note = string.IsNullOrWhiteSpace(Note) ? null : Note.Trim(),
-                Value1 = _metric.Type == MetricType.Boolean ? null : value1,
+                Value1 = _metric.Type is MetricType.SingleNumeric or MetricType.DualNumeric ? value1 : null,
                 Value2 = _metric.Type == MetricType.DualNumeric ? value2 : null,
-                IsPositive = _metric.Type == MetricType.Boolean ? IsPositive : null
+                IsPositive = _metric.Type == MetricType.Boolean ? IsPositive : null,
+                CategoryValue = _metric.Type == MetricType.Categorical ? SelectedCategoryLabel : null
             };
 
             await _metricService.SaveRecordAsync(record).ConfigureAwait(true);
@@ -174,9 +242,14 @@ public partial class RecordEntryViewModel : ObservableObject
         value1 = null;
         value2 = null;
 
-        if (_metric?.Type == MetricType.Boolean)
+        switch (_metric?.Type)
         {
-            return null;
+            case null:
+                return "指标不存在";
+            case MetricType.Boolean:
+                return null;
+            case MetricType.Categorical:
+                return string.IsNullOrWhiteSpace(SelectedCategoryLabel) ? "请选择结果档位" : null;
         }
 
         if (!TryParse(PrimaryValueText, out value1))
@@ -189,7 +262,7 @@ public partial class RecordEntryViewModel : ObservableObject
             return $"请填写「{PrimaryLabel}」";
         }
 
-        if (_metric?.Type != MetricType.DualNumeric)
+        if (_metric.Type != MetricType.DualNumeric)
         {
             return null;
         }
