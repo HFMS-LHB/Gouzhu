@@ -27,7 +27,7 @@ public partial class App : Application
 
         return new Window(shell)
         {
-            Title = "健康记录",
+            Title = "苟住",
             Width = 780,
             Height = 660,
             MinimumWidth = 420,

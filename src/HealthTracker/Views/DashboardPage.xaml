@@ -71,7 +71,7 @@
 
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:MetricCardViewModel">
-                    <Border Style="{StaticResource CardBorder}" Padding="14" HeightRequest="138">
+                    <Border Style="{StaticResource CardBorder}" Padding="14" MinimumHeightRequest="132">
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenMetricCommand}"
                                                   CommandParameter="{Binding .}" />
@@ -84,16 +84,17 @@
                                                          AccentColor="{Binding AccentColor}" />
                                 <Label Grid.Column="1"
                                        Text="{Binding Name}"
-                                       FontSize="14"
+                                       FontSize="13"
                                        FontAttributes="Bold"
-                                       LineBreakMode="TailTruncation"
+                                       LineBreakMode="WordWrap"
+                                       MaxLines="2"
                                        VerticalOptions="Center" />
                             </Grid>
 
                             <!-- 数值区 -->
                             <VerticalStackLayout Grid.Row="1" Spacing="2" VerticalOptions="Center">
                                 <HorizontalStackLayout Spacing="4">
-                                    <Label Text="{Binding PrimaryText}" Style="{StaticResource CardValueBig}">
+                                    <Label Text="{Binding PrimaryText}" Style="{StaticResource CardValueBig}" FontSize="24">
                                         <Label.Triggers>
                                             <DataTrigger TargetType="Label" Binding="{Binding IsPrimaryAbnormal}" Value="True">
                                                 <Setter Property="TextColor" Value="{StaticResource Danger}" />
@@ -106,6 +107,10 @@
                                            VerticalOptions="End" />
                                     <Label Text="{Binding Unit}"
                                            Style="{StaticResource CardUnit}"
+                                           FontSize="9"
+                                           LineBreakMode="TailTruncation"
+                                           MaxLines="1"
+                                           MaximumWidthRequest="110"
                                            VerticalOptions="End" />
                                     <Label Text="{Binding ArrowGlyph}"
                                            IsVisible="{Binding IsPrimaryAbnormal}"
@@ -126,16 +131,20 @@
                                            VerticalOptions="End" />
                                     <Label Text="{Binding Unit}"
                                            Style="{StaticResource CardUnit}"
+                                           FontSize="9"
+                                           LineBreakMode="TailTruncation"
+                                           MaxLines="1"
+                                           MaximumWidthRequest="110"
                                            VerticalOptions="End" />
                                 </HorizontalStackLayout>
                             </VerticalStackLayout>
 
-                            <!-- 记录时间 -->
-                            <HorizontalStackLayout Grid.Row="2" Spacing="4">
-                                <Label Text="{Binding TimeText}" Style="{StaticResource TinyCaption}" />
-                                <Label Text="·" Style="{StaticResource TinyCaption}" />
-                                <Label Text="{Binding NormalRangeText}" Style="{StaticResource TinyCaption}" />
-                            </HorizontalStackLayout>
+                            <!-- 记录时间 + 正常范围 -->
+                            <Label Grid.Row="2"
+                                   Text="{Binding FooterText}"
+                                   Style="{StaticResource TinyCaption}"
+                                   LineBreakMode="TailTruncation"
+                                   MaxLines="1" />
                         </Grid>
                     </Border>
                 </DataTemplate>

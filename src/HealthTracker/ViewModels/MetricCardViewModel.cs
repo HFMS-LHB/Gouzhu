@@ -81,6 +81,9 @@ public sealed class MetricCardViewModel
 
     public string TimeText { get; }
 
+    /// <summary>卡片底部一行：记录时间 + 正常范围（窄屏时整体截断）。</summary>
+    public string FooterText => $"{TimeText} · {NormalRangeText}";
+
     /// <summary>主值是否异常（数值超标 / 阳性 / 异常档位）。</summary>
     public bool IsPrimaryAbnormal =>
         Abnormality.IsPrimaryAbnormal || Abnormality.BooleanAbnormal || Abnormality.CategoryAbnormal;
