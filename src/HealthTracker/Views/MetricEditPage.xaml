@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:HealthTracker.ViewModels"
+             x:Class="HealthTracker.Views.MetricEditPage"
+             x:DataType="vm:MetricEditViewModel"
+             x:Name="Root"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding PageTitle}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,12,16,28" Spacing="14">
+
+            <!-- 基本信息 -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="14">
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="指标名称" Style="{StaticResource StrongText}" />
+                        <Border Style="{StaticResource InputBorder}">
+                            <Entry Text="{Binding Name}" Placeholder="如：血压、体重、尿蛋白" MaxLength="20" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="单位" Style="{StaticResource StrongText}" />
+                        <Border Style="{StaticResource InputBorder}">
+                            <Entry Text="{Binding Unit}" Placeholder="如：mmHg、kg、mg/24h" MaxLength="20" />
+                        </Border>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="指标类型" Style="{StaticResource StrongText}" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+
+                            <!-- 单数值 -->
+                            <Border HeightRequest="44" Padding="8,0" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12"
+                                    Stroke="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTypeCommand}" CommandParameter="SingleNumeric" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsSingleType}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="单数值" FontSize="13" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsSingleType}" Value="True">
+                                            <Setter Property="TextColor" Value="{StaticResource White}" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+
+                            <!-- 双数值 -->
+                            <Border Grid.Column="1" HeightRequest="44" Padding="8,0" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12"
+                                    Stroke="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTypeCommand}" CommandParameter="DualNumeric" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsDualType}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="双数值" FontSize="13" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsDualType}" Value="True">
+                                            <Setter Property="TextColor" Value="{StaticResource White}" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+
+                            <!-- 阴阳性 -->
+                            <Border Grid.Column="2" HeightRequest="44" Padding="8,0" StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12"
+                                    Stroke="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTypeCommand}" CommandParameter="Boolean" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsBooleanType}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="阴阳性" FontSize="13" HorizontalOptions="Center" VerticalOptions="Center">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsBooleanType}" Value="True">
+                                            <Setter Property="TextColor" Value="{StaticResource White}" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 正常范围 -->
+            <Border Style="{StaticResource CardBorder}" IsVisible="{Binding IsNumericType}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="正常参考范围（选填）" Style="{StaticResource StrongText}" />
+                    <Label Text="超出范围时，仪表盘与详情页会用红色箭头提示"
+                           Style="{StaticResource Caption}" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="最小值" Style="{StaticResource Caption}" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Entry Text="{Binding MinNormalText}" Keyboard="Numeric" Placeholder="不限" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Text="最大值" Style="{StaticResource Caption}" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Entry Text="{Binding MaxNormalText}" Keyboard="Numeric" Placeholder="不限" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 双数值设置 -->
+            <Border Style="{StaticResource CardBorder}" IsVisible="{Binding IsDualType}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="第二个数值" Style="{StaticResource StrongText}" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="第一数值名称" Style="{StaticResource Caption}" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Entry Text="{Binding Value1Label}" Placeholder="收缩压" MaxLength="10" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Text="第二数值名称" Style="{StaticResource Caption}" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Entry Text="{Binding Value2Label}" Placeholder="舒张压" MaxLength="10" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="第二个数值最小值" Style="{StaticResource Caption}" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Entry Text="{Binding MinNormal2Text}" Keyboard="Numeric" Placeholder="不限" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="6">
+                            <Label Text="第二个数值最大值" Style="{StaticResource Caption}" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Entry Text="{Binding MaxNormal2Text}" Keyboard="Numeric" Placeholder="不限" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <Label Text="任一数值超出正常范围即视为异常" Style="{StaticResource TinyCaption}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 主题色 -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="主题色" Style="{StaticResource StrongText}" />
+                    <HorizontalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Palette}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ColorOptionViewModel">
+                                <Border WidthRequest="32"
+                                        HeightRequest="32"
+                                        Padding="0"
+                                        StrokeShape="RoundRectangle 10"
+                                        StrokeThickness="2"
+                                        Stroke="Transparent"
+                                        BackgroundColor="{Binding Color}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.SelectColorCommand}"
+                                                              CommandParameter="{Binding Hex}" />
+                                    </Border.GestureRecognizers>
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="Stroke"
+                                                    Value="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource White}}" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+                                    <Label Text="✓"
+                                           TextColor="{StaticResource White}"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center"
+                                           IsVisible="{Binding IsSelected}" />
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding ValidationMessage}"
+                   Style="{StaticResource ErrorText}"
+                   IsVisible="{Binding HasValidationError}" />
+
+            <Button Text="保存" Command="{Binding SaveCommand}" />
+            <Button Text="取消" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButton}" />
+            <Button Text="删除该指标"
+                    Command="{Binding DeleteCommand}"
+                    Style="{StaticResource DangerButton}"
+                    IsVisible="{Binding IsEditing}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

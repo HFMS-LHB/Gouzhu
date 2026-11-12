@@ -1,0 +1,121 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using HealthTracker.Services;
+
+namespace HealthTracker.ViewModels;
+
+/// <summary>
+/// 综合仪表盘：以卡片网格展示所有指标的最新数据与异常预警。
+/// </summary>
+public partial class DashboardViewModel : ObservableObject
+{
+    private readonly IHealthMetricService _metricService;
+    private readonly IMetricEvaluationService _evaluator;
+    private readonly INavigator _navigator;
+
+    public DashboardViewModel(
+        IHealthMetricService metricService,
+        IMetricEvaluationService evaluator,
+        INavigator navigator)
+    {
+        _metricService = metricService;
+        _evaluator = evaluator;
+        _navigator = navigator;
+
+        TodayText = DateTime.Now.ToString("yyyy年M月d日 dddd", System.Globalization.CultureInfo.GetCultureInfo("zh-CN"));
+    }
+
+    public ObservableCollection<MetricCardViewModel> Cards { get; } = new();
+
+    [ObservableProperty]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    private bool _isEmpty = true;
+
+    [ObservableProperty]
+    private string _todayText;
+
+    [ObservableProperty]
+    private string _attentionText = "全部指标正常";
+
+    [ObservableProperty]
+    private bool _hasAttention;
+
+    [ObservableProperty]
+    private int _abnormalCount;
+
+    [ObservableProperty]
+    private string _summaryText = "还没有健康指标，先添加一个吧";
+
+    /// <summary>页面每次显示时刷新数据。</summary>
+    public async Task LoadAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var metrics = await _metricService.GetMetricsAsync().ConfigureAwait(true);
+            var latestRecords = await _metricService.GetLatestRecordsAsync(metrics.Select(m => m.Id)).ConfigureAwait(true);
+
+            Cards.Clear();
+            var abnormal = 0;
+
+            foreach (var metric in metrics)
+            {
+                latestRecords.TryGetValue(metric.Id, out var latest);
+                var abnormality = latest is null
+                    ? Models.AbnormalityResult.Normal
+                    : _evaluator.CheckAbnormal(latest, metric);
+
+                if (abnormality.IsAbnormal)
+                {
+                    abnormal++;
+                }
+
+                Cards.Add(new MetricCardViewModel(metric, latest, abnormality, _evaluator));
+            }
+
+            IsEmpty = Cards.Count == 0;
+            AbnormalCount = abnormal;
+            HasAttention = abnormal > 0;
+            AttentionText = abnormal > 0 ? $"{abnormal} 项指标需关注" : "全部指标正常";
+            SummaryText = $"共 {metrics.Count} 项指标";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private Task RefreshAsync() => LoadAsync();
+
+    [RelayCommand]
+    private async Task OpenMetricAsync(MetricCardViewModel? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        await _navigator.GoToMetricDetailAsync(card.Metric.Id).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task AddMetricAsync()
+    {
+        await _navigator.GoToMetricEditorAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task OpenMetricsAsync()
+    {
+        await _navigator.GoToMetricsAsync().ConfigureAwait(true);
+    }
+}

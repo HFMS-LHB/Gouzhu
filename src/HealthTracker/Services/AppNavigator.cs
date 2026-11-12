@@ -1,0 +1,92 @@
+using HealthTracker.ViewModels;
+using HealthTracker.Views;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HealthTracker.Services;
+
+/// <summary>
+/// 页面导航抽象：ViewModel 通过它跳转页面，页面实例由 DI 容器创建。
+/// </summary>
+public interface INavigator
+{
+    Task GoToMetricDetailAsync(string metricId);
+
+    Task GoToMetricEditorAsync(string? metricId = null);
+
+    Task GoToRecordEntryAsync(string metricId);
+
+    Task GoToMetricsAsync();
+
+    Task GoBackAsync();
+}
+
+public class AppNavigator : INavigator
+{
+    private readonly IServiceProvider _services;
+
+    public AppNavigator(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    private static INavigation? Navigation =>
+        Shell.Current?.Navigation
+        ?? Application.Current?.Windows.FirstOrDefault()?.Page?.Navigation;
+
+    public async Task GoToMetricDetailAsync(string metricId)
+    {
+        var page = _services.GetRequiredService<MetricDetailPage>();
+        if (page.BindingContext is MetricDetailViewModel viewModel)
+        {
+            await viewModel.InitializeAsync(metricId).ConfigureAwait(true);
+        }
+
+        await PushAsync(page).ConfigureAwait(true);
+    }
+
+    public async Task GoToMetricEditorAsync(string? metricId = null)
+    {
+        var page = _services.GetRequiredService<MetricEditPage>();
+        if (page.BindingContext is MetricEditViewModel viewModel)
+        {
+            await viewModel.InitializeAsync(metricId).ConfigureAwait(true);
+        }
+
+        await PushAsync(page).ConfigureAwait(true);
+    }
+
+    public async Task GoToRecordEntryAsync(string metricId)
+    {
+        var page = _services.GetRequiredService<RecordEntryPage>();
+        if (page.BindingContext is RecordEntryViewModel viewModel)
+        {
+            await viewModel.InitializeAsync(metricId).ConfigureAwait(true);
+        }
+
+        await PushAsync(page).ConfigureAwait(true);
+    }
+
+    public async Task GoToMetricsAsync()
+    {
+        if (Shell.Current is not null)
+        {
+            await Shell.Current.GoToAsync("//metrics").ConfigureAwait(true);
+        }
+    }
+
+    public async Task GoBackAsync()
+    {
+        if (Navigation is { } navigation && navigation.NavigationStack.Count > 1)
+        {
+            await navigation.PopAsync().ConfigureAwait(true);
+        }
+    }
+
+    private static async Task PushAsync(Page page)
+    {
+        if (Navigation is { } navigation)
+        {
+            await navigation.PushAsync(page).ConfigureAwait(true);
+        }
+    }
+}

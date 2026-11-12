@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:HealthTracker.ViewModels"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.Maui;assembly=LiveChartsCore.SkiaSharpView.Maui"
+             x:Class="HealthTracker.Views.MetricDetailPage"
+             x:DataType="vm:MetricDetailViewModel"
+             x:Name="Root"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="编辑" Command="{Binding EditMetricCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="*,Auto">
+
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="16,10,16,16" Spacing="12">
+
+                <!-- 最新一次数据 -->
+                <Border Style="{StaticResource CardBorder}" Padding="18">
+                    <VerticalStackLayout Spacing="14">
+                        <Grid ColumnDefinitions="*,Auto,*">
+                            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                                <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
+                                    <Label Text="{Binding PrimaryValueText}"
+                                           FontSize="34"
+                                           FontAttributes="Bold"
+                                           TextColor="{Binding AccentColor}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsPrimaryAbnormal}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding UnitText}"
+                                           Style="{StaticResource CardUnit}"
+                                           FontSize="12"
+                                           VerticalOptions="End" />
+                                    <Label Text="{Binding ArrowGlyph}"
+                                           IsVisible="{Binding IsPrimaryAbnormal}"
+                                           Style="{StaticResource ArrowLabel}"
+                                           VerticalOptions="End" />
+                                </HorizontalStackLayout>
+                                <Label Text="{Binding PrimaryCaption}"
+                                       Style="{StaticResource Caption}"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+
+                            <BoxView Grid.Column="1"
+                                     WidthRequest="1"
+                                     HeightRequest="44"
+                                     Color="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}"
+                                     VerticalOptions="Center"
+                                     IsVisible="{Binding IsDual}" />
+
+                            <VerticalStackLayout Grid.Column="2" Spacing="6" IsVisible="{Binding IsDual}">
+                                <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
+                                    <Label Text="{Binding SecondaryValueText}"
+                                           FontSize="34"
+                                           FontAttributes="Bold"
+                                           TextColor="{Binding SecondaryAccentColor}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSecondaryAbnormal}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding UnitText}"
+                                           Style="{StaticResource CardUnit}"
+                                           FontSize="12"
+                                           VerticalOptions="End" />
+                                    <Label Text="{Binding ArrowGlyph}"
+                                           IsVisible="{Binding IsSecondaryAbnormal}"
+                                           Style="{StaticResource ArrowLabel}"
+                                           VerticalOptions="End" />
+                                </HorizontalStackLayout>
+                                <Label Text="{Binding SecondaryCaption}"
+                                       Style="{StaticResource Caption}"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </Grid>
+
+                        <Label Text="{Binding LatestTimeText}"
+                               Style="{StaticResource TinyCaption}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- 趋势图 -->
+                <Border Style="{StaticResource CardBorder}" Padding="16">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding ChartTitle}" Style="{StaticResource SectionTitle}" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding NormalRangeText, StringFormat='正常范围 {0}'}"
+                                   Style="{StaticResource TinyCaption}"
+                                   VerticalOptions="Center" />
+                        </Grid>
+
+                        <!-- 日期区间 -->
+                        <HorizontalStackLayout Spacing="6">
+                            <Label Text="日期" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                            <Border Style="{StaticResource InputBorder}" Padding="8,0" HeightRequest="34">
+                                <DatePicker Date="{Binding FromDate}" Format="yyyy-MM-dd" FontSize="12" />
+                            </Border>
+                            <Label Text="至" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                            <Border Style="{StaticResource InputBorder}" Padding="8,0" HeightRequest="34">
+                                <DatePicker Date="{Binding ToDate}" Format="yyyy-MM-dd" FontSize="12" />
+                            </Border>
+                            <Button Text="刷新"
+                                    Style="{StaticResource LinkButton}"
+                                    Command="{Binding RefreshCommand}"
+                                    VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+
+                        <!-- 图例 -->
+                        <HorizontalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding LegendItems}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LegendItemViewModel">
+                                    <HorizontalStackLayout Spacing="5">
+                                        <Ellipse WidthRequest="8"
+                                                 HeightRequest="8"
+                                                 Fill="{Binding Color}"
+                                                 VerticalOptions="Center" />
+                                        <Label Text="{Binding Name}" Style="{StaticResource Caption}" />
+                                    </HorizontalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </HorizontalStackLayout>
+
+                        <Label Text="{Binding ChartAxisTitle}" Style="{StaticResource TinyCaption}" />
+                        <Label Text="{Binding ChartHint}"
+                               Style="{StaticResource TinyCaption}"
+                               IsVisible="{Binding IsBoolean}" />
+
+                        <lvc:CartesianChart HeightRequest="230"
+                                            Series="{Binding Series}"
+                                            XAxes="{Binding XAxes}"
+                                            YAxes="{Binding YAxes}"
+                                            TooltipPosition="Top"
+                                            LegendPosition="Hidden"
+                                            ZoomMode="None" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- 历史记录标题 -->
+                <Grid ColumnDefinitions="*,Auto" Padding="4,8,4,0">
+                    <Label Text="历史记录" Style="{StaticResource SectionTitle}" />
+                    <Label Grid.Column="1"
+                           Text="{Binding RecordCountText}"
+                           Style="{StaticResource Caption}"
+                           VerticalOptions="Center" />
+                </Grid>
+
+                <!-- 空状态 -->
+                <VerticalStackLayout Spacing="10" Padding="24,24" HorizontalOptions="Center" IsVisible="{Binding IsEmptyRecords}">
+                    <Label Text="所选区间内还没有记录" Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+                    <Button Text="记录第一条数据" WidthRequest="180" Command="{Binding AddRecordCommand}" />
+                </VerticalStackLayout>
+
+                <!-- 时间轴（按日期分组） -->
+                <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding RecordGroups}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RecordDayGroupViewModel">
+                            <VerticalStackLayout Spacing="2">
+
+                                <!-- 日期分组头 + 时间轴圆点 -->
+                                <Grid ColumnDefinitions="20,*" ColumnSpacing="8" Padding="2,10,2,4">
+                                    <Ellipse WidthRequest="9"
+                                             HeightRequest="9"
+                                             Fill="{Binding Source={x:Reference Root}, Path=BindingContext.AccentColor}"
+                                             HorizontalOptions="Center"
+                                             VerticalOptions="Center" />
+                                    <HorizontalStackLayout Grid.Column="1" Spacing="8">
+                                        <Label Text="{Binding DateText}" FontSize="14" FontAttributes="Bold" />
+                                        <Label Text="{Binding WeekdayText}" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                                    </HorizontalStackLayout>
+                                </Grid>
+
+                                <!-- 当天记录 -->
+                                <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding .}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RecordItemViewModel">
+                                            <Grid ColumnDefinitions="20,*,Auto" ColumnSpacing="8" Padding="2,0,2,4">
+                                                <BoxView Grid.Column="0"
+                                                         WidthRequest="1.5"
+                                                         Color="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}"
+                                                         HorizontalOptions="Center"
+                                                         VerticalOptions="Fill" />
+
+                                                <VerticalStackLayout Grid.Column="1" Spacing="3" Padding="0,2,0,8">
+                                                    <HorizontalStackLayout Spacing="8">
+                                                        <Label Text="{Binding TimeText}"
+                                                               Style="{StaticResource Caption}"
+                                                               WidthRequest="42"
+                                                               VerticalOptions="Start" />
+                                                        <Label Text="{Binding ValueText}" FontSize="14" LineBreakMode="WordWrap">
+                                                            <Label.Triggers>
+                                                                <DataTrigger TargetType="Label" Binding="{Binding IsAbnormal}" Value="True">
+                                                                    <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                                                </DataTrigger>
+                                                            </Label.Triggers>
+                                                        </Label>
+                                                    </HorizontalStackLayout>
+                                                    <Label Text="{Binding Note}"
+                                                           IsVisible="{Binding HasNote}"
+                                                           Style="{StaticResource TinyCaption}"
+                                                           Margin="50,0,0,0" />
+                                                </VerticalStackLayout>
+
+                                                <Border Grid.Column="2"
+                                                        BackgroundColor="Transparent"
+                                                        Padding="8,2"
+                                                        VerticalOptions="Start">
+                                                    <Border.GestureRecognizers>
+                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteRecordCommand}"
+                                                                              CommandParameter="{Binding .}" />
+                                                    </Border.GestureRecognizers>
+                                                    <Label Text="删除" FontSize="13" TextColor="{StaticResource Danger}" />
+                                                </Border>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- 底部固定记录按钮 -->
+        <Border Grid.Row="1"
+                Padding="16,10,16,16"
+                StrokeThickness="0"
+                BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}">
+            <Button Text="{Binding RecordButtonText}" Command="{Binding AddRecordCommand}" />
+        </Border>
+    </Grid>
+</ContentPage>
