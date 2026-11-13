@@ -15,6 +15,11 @@ public partial class BackupViewModel : ObservableObject
 
     private BackupSettings _settings = new();
 
+    private readonly List<BackupFileInfo> _allLocal = new();
+    private readonly List<RemoteBackupInfo> _allRemote = new();
+
+    private const int ListPageSize = 5;
+
     public BackupViewModel(
         IBackupService backupService,
         IBackupSettingsService settingsService,
@@ -33,7 +38,7 @@ public partial class BackupViewModel : ObservableObject
     private bool _autoBackup = true;
 
     [ObservableProperty]
-    private string _keepCountText = "100";
+    private string _keepCountText = "10";
 
     [ObservableProperty]
     private string _folder = string.Empty;
@@ -74,6 +79,24 @@ public partial class BackupViewModel : ObservableObject
     [ObservableProperty]
     private bool _noRemoteBackups = true;
 
+    [ObservableProperty]
+    private bool _isLocalExpanded;
+
+    [ObservableProperty]
+    private bool _isRemoteExpanded;
+
+    [ObservableProperty]
+    private string _localToggleText = string.Empty;
+
+    [ObservableProperty]
+    private string _remoteToggleText = string.Empty;
+
+    [ObservableProperty]
+    private bool _showLocalToggle;
+
+    [ObservableProperty]
+    private bool _showRemoteToggle;
+
     partial void OnHasLocalBackupsChanged(bool value) => NoLocalBackups = !value;
 
     partial void OnHasRemoteBackupsChanged(bool value) => NoRemoteBackups = !value;
@@ -109,7 +132,7 @@ public partial class BackupViewModel : ObservableObject
 
         if (!TryValidateKeepCount(settings.KeepCount, out var keep))
         {
-            StatusText = "保留条数需要是大于 0 的整数";
+            StatusText = "保留条数需在 1~100 之间";
             return;
         }
 
@@ -165,14 +188,10 @@ public partial class BackupViewModel : ObservableObject
         try
         {
             var files = await _backupService.ListLocalBackupsAsync(_settings).ConfigureAwait(true);
-            LocalBackups.Clear();
 
-            foreach (var file in files)
-            {
-                LocalBackups.Add(file);
-            }
-
-            HasLocalBackups = LocalBackups.Count > 0;
+            _allLocal.Clear();
+            _allLocal.AddRange(files);
+            ApplyLocalPage();
         }
         catch (Exception ex)
         {
@@ -319,14 +338,9 @@ public partial class BackupViewModel : ObservableObject
             var settings = CollectSettings();
             var files = await _backupService.ListWebDavAsync(settings).ConfigureAwait(true);
 
-            RemoteBackups.Clear();
-
-            foreach (var file in files)
-            {
-                RemoteBackups.Add(file);
-            }
-
-            HasRemoteBackups = RemoteBackups.Count > 0;
+            _allRemote.Clear();
+            _allRemote.AddRange(files);
+            ApplyRemotePage();
         }
         catch (Exception ex)
         {
@@ -382,7 +396,7 @@ public partial class BackupViewModel : ObservableObject
         return new BackupSettings
         {
             AutoBackup = AutoBackup,
-            KeepCount = int.TryParse(KeepCountText, out var keep) ? keep : 100,
+            KeepCount = int.TryParse(KeepCountText, out var keep) ? keep : BackupSettingsService.DefaultKeepCount,
             Folder = Folder?.Trim() ?? string.Empty,
             WebDavUrl = WebDavUrl?.Trim() ?? string.Empty,
             WebDavUser = WebDavUser?.Trim() ?? string.Empty,
@@ -398,7 +412,7 @@ public partial class BackupViewModel : ObservableObject
 
         if (!TryValidateKeepCount(settings.KeepCount, out var keep))
         {
-            StatusText = "保留条数需要是大于 0 的整数";
+            StatusText = "保留条数需在 1~100 之间";
             return false;
         }
 
@@ -418,7 +432,7 @@ public partial class BackupViewModel : ObservableObject
 
         if (!TryValidateKeepCount(settings.KeepCount, out var keep))
         {
-            StatusText = "保留条数需要是大于 0 的整数";
+            StatusText = "保留条数需在 1~100 之间";
             return false;
         }
 
@@ -428,15 +442,55 @@ public partial class BackupViewModel : ObservableObject
 
     private static bool TryValidateKeepCount(int value, out int keep)
     {
-        keep = value;
+        keep = Math.Clamp(value, BackupSettingsService.MinKeepCount, BackupSettingsService.MaxKeepCount);
 
-        if (value <= 0)
+        return value >= BackupSettingsService.MinKeepCount && value <= BackupSettingsService.MaxKeepCount;
+    }
+
+    [RelayCommand]
+    private void ToggleLocal()
+    {
+        IsLocalExpanded = !IsLocalExpanded;
+        ApplyLocalPage();
+    }
+
+    [RelayCommand]
+    private void ToggleRemote()
+    {
+        IsRemoteExpanded = !IsRemoteExpanded;
+        ApplyRemotePage();
+    }
+
+    private void ApplyLocalPage()
+    {
+        LocalBackups.Clear();
+
+        foreach (var file in Page(_allLocal, IsLocalExpanded))
         {
-            return false;
+            LocalBackups.Add(file);
         }
 
-        return true;
+        HasLocalBackups = _allLocal.Count > 0;
+        ShowLocalToggle = _allLocal.Count > ListPageSize;
+        LocalToggleText = IsLocalExpanded ? "收起" : $"展开全部（{_allLocal.Count} 条）";
     }
+
+    private void ApplyRemotePage()
+    {
+        RemoteBackups.Clear();
+
+        foreach (var file in Page(_allRemote, IsRemoteExpanded))
+        {
+            RemoteBackups.Add(file);
+        }
+
+        HasRemoteBackups = _allRemote.Count > 0;
+        ShowRemoteToggle = _allRemote.Count > ListPageSize;
+        RemoteToggleText = IsRemoteExpanded ? "收起" : $"展开全部（{_allRemote.Count} 条）";
+    }
+
+    private static IEnumerable<T> Page<T>(IReadOnlyList<T> items, bool expanded)
+        => expanded ? items : items.Take(ListPageSize);
 
     private void UpdateLastBackupText()
     {
@@ -446,3 +500,4 @@ public partial class BackupViewModel : ObservableObject
             : $"上次备份：{last:yyyy-MM-dd HH:mm}";
     }
 }
+

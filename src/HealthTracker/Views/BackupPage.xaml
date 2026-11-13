@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:HealthTracker.ViewModels"
              xmlns:models="clr-namespace:HealthTracker.Models"
+             xmlns:behaviors="clr-namespace:HealthTracker.Behaviors"
              x:Class="HealthTracker.Views.BackupPage"
              x:DataType="vm:BackupViewModel"
              x:Name="Root"
@@ -32,7 +33,14 @@
                     <VerticalStackLayout Spacing="6">
                         <Label Text="最大保留条数" Style="{StaticResource StrongText}" />
                         <Border Style="{StaticResource InputBorder}" HeightRequest="42">
-                            <Entry Text="{Binding KeepCountText}" Keyboard="Numeric" Placeholder="默认 100" MaxLength="4" />
+                            <Entry Text="{Binding KeepCountText}"
+                                   Keyboard="Numeric"
+                                   MaxLength="3"
+                                   Placeholder="1 ~ 100，默认 10">
+                                <Entry.Behaviors>
+                                    <behaviors:DigitsOnlyBehavior />
+                                </Entry.Behaviors>
+                            </Entry>
                         </Border>
                     </VerticalStackLayout>
 
@@ -83,6 +91,12 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
+
+                    <Button Text="{Binding LocalToggleText}"
+                            Style="{StaticResource LinkButton}"
+                            HorizontalOptions="Start"
+                            IsVisible="{Binding ShowLocalToggle}"
+                            Command="{Binding ToggleLocalCommand}" />
 
                     <Label Text="还没有本地备份" Style="{StaticResource TinyCaption}" IsVisible="{Binding NoLocalBackups}" />
                 </VerticalStackLayout>
@@ -158,6 +172,12 @@
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
                     </VerticalStackLayout>
+
+                    <Button Text="{Binding RemoteToggleText}"
+                            Style="{StaticResource LinkButton}"
+                            HorizontalOptions="Start"
+                            IsVisible="{Binding ShowRemoteToggle}"
+                            Command="{Binding ToggleRemoteCommand}" />
 
                     <Label Text="云端还没有备份文件" Style="{StaticResource TinyCaption}" IsVisible="{Binding NoRemoteBackups}" />
                 </VerticalStackLayout>

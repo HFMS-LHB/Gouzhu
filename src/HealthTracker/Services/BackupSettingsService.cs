@@ -5,7 +5,7 @@ public sealed class BackupSettings
 {
     public bool AutoBackup { get; set; } = true;
 
-    public int KeepCount { get; set; } = 100;
+    public int KeepCount { get; set; } = 10;
 
     public string Folder { get; set; } = string.Empty;
 
@@ -42,14 +42,25 @@ public sealed class BackupSettingsService : IBackupSettingsService
     private const string KeyDavPassword = "backup.webdav.password";
     private const string KeyEncryptPassword = "backup.encrypt.password";
 
-    public string DefaultFolder => Path.Combine(FileSystem.AppDataDirectory, "Backups");
+    public string DefaultFolder => DeviceInfo.Platform == DevicePlatform.WinUI
+        ? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            "苟住备份")
+        : Path.Combine(FileSystem.AppDataDirectory, "Backups");
+
+    /// <summary>保留条数允许范围。</summary>
+    public const int MinKeepCount = 1;
+
+    public const int MaxKeepCount = 100;
+
+    public const int DefaultKeepCount = 10;
 
     public BackupSettings Load()
     {
         return new BackupSettings
         {
             AutoBackup = Preferences.Default.Get(KeyAuto, true),
-            KeepCount = Math.Max(1, Preferences.Default.Get(KeyKeep, 100)),
+            KeepCount = Math.Clamp(Preferences.Default.Get(KeyKeep, 10), MinKeepCount, MaxKeepCount),
             Folder = Preferences.Default.Get(KeyFolder, string.Empty),
             WebDavUrl = Preferences.Default.Get(KeyDavUrl, string.Empty),
             WebDavUser = Preferences.Default.Get(KeyDavUser, string.Empty),
@@ -60,7 +71,7 @@ public sealed class BackupSettingsService : IBackupSettingsService
     public async Task SaveAsync(BackupSettings settings)
     {
         Preferences.Default.Set(KeyAuto, settings.AutoBackup);
-        Preferences.Default.Set(KeyKeep, Math.Max(1, settings.KeepCount));
+        Preferences.Default.Set(KeyKeep, Math.Clamp(settings.KeepCount, MinKeepCount, MaxKeepCount));
         Preferences.Default.Set(KeyFolder, settings.Folder);
         Preferences.Default.Set(KeyDavUrl, settings.WebDavUrl);
         Preferences.Default.Set(KeyDavUser, settings.WebDavUser);
