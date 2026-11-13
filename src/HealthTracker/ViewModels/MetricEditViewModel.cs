@@ -35,6 +35,23 @@ public partial class CategoryEditorViewModel : ObservableObject
     private bool _isAbnormal;
 }
 
+/// <summary>编辑页里的一个分类选项。</summary>
+public partial class GroupOptionViewModel : ObservableObject
+{
+    public GroupOptionViewModel(MetricGroup group)
+    {
+        Id = group.Id;
+        Name = group.Name;
+    }
+
+    public string Id { get; }
+
+    public string Name { get; }
+
+    [ObservableProperty]
+    private bool _isSelected;
+}
+
 /// <summary>
 /// 新建 / 编辑健康指标。
 /// </summary>
@@ -71,6 +88,14 @@ public partial class MetricEditViewModel : ObservableObject
     public ObservableCollection<ColorOptionViewModel> Palette { get; } = new();
 
     public ObservableCollection<CategoryEditorViewModel> CategoryEditors { get; } = new();
+
+    public ObservableCollection<GroupOptionViewModel> Groups { get; } = new();
+
+    [ObservableProperty]
+    private string? _selectedGroupId;
+
+    [ObservableProperty]
+    private string _newGroupName = string.Empty;
 
     [ObservableProperty]
     private string _pageTitle = "新建指标";
@@ -143,6 +168,8 @@ public partial class MetricEditViewModel : ObservableObject
 
     public async Task InitializeAsync(string? metricId)
     {
+        await LoadGroupsAsync().ConfigureAwait(true);
+
         if (string.IsNullOrWhiteSpace(metricId))
         {
             _existing = null;
@@ -172,12 +199,92 @@ public partial class MetricEditViewModel : ObservableObject
         Value1Label = metric.Value1Label ?? string.Empty;
         Value2Label = metric.Value2Label ?? string.Empty;
         ApplyColor(metric.ColorHex);
+        SelectGroupById(metric.GroupId);
 
         if (metric.Type == MetricType.Categorical && metric.Categories.Count > 0)
         {
             CategoriesText = string.Join(",", metric.Categories.Select(c => c.Label));
             RebuildCategoryEditors(metric.Categories);
         }
+    }
+
+    private async Task LoadGroupsAsync()
+    {
+        var groups = await _metricService.GetGroupsAsync().ConfigureAwait(true);
+
+        Groups.Clear();
+        foreach (var group in groups)
+        {
+            Groups.Add(new GroupOptionViewModel(group));
+        }
+
+        if (string.IsNullOrEmpty(SelectedGroupId))
+        {
+            // 新建指标默认归入"其他"
+            var fallback = Groups.FirstOrDefault(g => g.Name == "其他") ?? Groups.FirstOrDefault();
+            SelectGroupById(fallback?.Id);
+        }
+        else
+        {
+            SelectGroupById(SelectedGroupId);
+        }
+    }
+
+    private void SelectGroupById(string? id)
+    {
+        SelectedGroupId = null;
+
+        foreach (var group in Groups)
+        {
+            group.IsSelected = id is not null && group.Id == id;
+
+            if (group.IsSelected)
+            {
+                SelectedGroupId = group.Id;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void SelectGroup(GroupOptionViewModel? option)
+    {
+        if (option is null)
+        {
+            return;
+        }
+
+        foreach (var group in Groups)
+        {
+            group.IsSelected = ReferenceEquals(group, option);
+        }
+
+        SelectedGroupId = option.Id;
+    }
+
+    [RelayCommand]
+    private async Task CreateGroupAsync()
+    {
+        var name = NewGroupName.Trim();
+
+        if (name.Length == 0)
+        {
+            ValidationMessage = "请输入分类名称";
+            HasValidationError = true;
+            return;
+        }
+
+        HasValidationError = false;
+        ValidationMessage = string.Empty;
+
+        var group = await _metricService.AddGroupAsync(name).ConfigureAwait(true);
+
+        if (Groups.All(g => g.Id != group.Id))
+        {
+            Groups.Add(new GroupOptionViewModel(group));
+        }
+
+        NewGroupName = string.Empty;
+        SelectGroupById(group.Id);
     }
 
     private static string Format(double? value) => value.HasValue ? value.Value.ToString("0.##") : string.Empty;
@@ -337,6 +444,8 @@ public partial class MetricEditViewModel : ObservableObject
                     IsAbnormal = e.IsAbnormal
                 }))
                 : null;
+
+            metric.GroupId = SelectedGroupId;
 
             await _metricService.SaveMetricAsync(metric).ConfigureAwait(true);
             await _navigator.GoBackAsync().ConfigureAwait(true);

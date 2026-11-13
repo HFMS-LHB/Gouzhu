@@ -15,9 +15,10 @@
     <Color x:Key="Warning">#F59E0B</Color>
 
     <!-- 浅色主题 -->
-    <Color x:Key="LightPageBackground">#F4F5FA</Color>
+    <Color x:Key="LightPageBackground">#F6F7FB</Color>
     <Color x:Key="LightCardBackground">#FFFFFF</Color>
     <Color x:Key="LightCardBackgroundAlt">#F3F1FB</Color>
+    <Color x:Key="LightCardBorder">#E6E8F2</Color>
     <Color x:Key="LightTextPrimary">#1F2333</Color>
     <Color x:Key="LightTextSecondary">#8A8FA0</Color>
     <Color x:Key="LightTextTertiary">#A9AEBC</Color>
@@ -25,14 +26,15 @@
     <Color x:Key="LightInputBackground">#F7F8FC</Color>
 
     <!-- 深色主题 -->
-    <Color x:Key="DarkPageBackground">#101117</Color>
-    <Color x:Key="DarkCardBackground">#1B1D25</Color>
-    <Color x:Key="DarkCardBackgroundAlt">#242736</Color>
+    <Color x:Key="DarkPageBackground">#14161D</Color>
+    <Color x:Key="DarkCardBackground">#1E212B</Color>
+    <Color x:Key="DarkCardBackgroundAlt">#262A36</Color>
+    <Color x:Key="DarkCardBorder">#2C3040</Color>
     <Color x:Key="DarkTextPrimary">#F3F4F8</Color>
     <Color x:Key="DarkTextSecondary">#9BA2B5</Color>
     <Color x:Key="DarkTextTertiary">#767D90</Color>
     <Color x:Key="DarkDivider">#2A2E3B</Color>
-    <Color x:Key="DarkInputBackground">#14161D</Color>
+    <Color x:Key="DarkInputBackground">#191C24</Color>
     <Color x:Key="DarkPrimarySoft">#2A2340</Color>
     <Color x:Key="DarkDangerSoft">#3B2124</Color>
 

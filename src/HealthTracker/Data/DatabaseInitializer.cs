@@ -31,6 +31,10 @@ public class DatabaseInitializer : IDatabaseInitializer
         // 旧版本数据库缺少新增列时自动补齐（只做追加列的轻量升级，不破坏已有数据）
         await UpgradeSchemaAsync(db, cancellationToken).ConfigureAwait(false);
 
+        // 分类：首次升级时写入内置分类，并把没有分类的指标按名称归入默认分类
+        await EnsureGroupsAsync(db, cancellationToken).ConfigureAwait(false);
+        await AssignMissingGroupsAsync(db, cancellationToken).ConfigureAwait(false);
+
         if (!await db.HealthMetrics.AnyAsync(cancellationToken).ConfigureAwait(false))
         {
             await SeedDemoDataAsync(db, cancellationToken).ConfigureAwait(false);
@@ -53,6 +57,9 @@ public class DatabaseInitializer : IDatabaseInitializer
                 .ConfigureAwait(false);
             await EnsureColumnAsync(connection, "MetricRecords", "CategoryValue", "TEXT NULL", cancellationToken)
                 .ConfigureAwait(false);
+            await EnsureColumnAsync(connection, "HealthMetrics", "GroupId", "TEXT NULL", cancellationToken)
+                .ConfigureAwait(false);
+            await EnsureMetricGroupsTableAsync(connection, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -87,6 +94,111 @@ public class DatabaseInitializer : IDatabaseInitializer
         using var alter = connection.CreateCommand();
         alter.CommandText = $"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {definition};";
         await alter.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task EnsureMetricGroupsTableAsync(
+        DbConnection connection,
+        CancellationToken cancellationToken)
+    {
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='MetricGroups';";
+
+            var exists = await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (exists is not null and not DBNull)
+            {
+                return;
+            }
+        }
+
+        using var create = connection.CreateCommand();
+        create.CommandText = """
+            CREATE TABLE IF NOT EXISTS "MetricGroups" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_MetricGroups" PRIMARY KEY,
+                "Name" TEXT NOT NULL,
+                "SortOrder" INTEGER NOT NULL,
+                "IsBuiltIn" INTEGER NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_MetricGroups_Name" ON "MetricGroups" ("Name");
+            """;
+        await create.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>内置分类（医院常见检验分类）。</summary>
+    public static List<MetricGroup> CreateDefaultGroups() => new()
+    {
+        new MetricGroup { Name = "尿常规", SortOrder = 0, IsBuiltIn = true },
+        new MetricGroup { Name = "血常规", SortOrder = 1, IsBuiltIn = true },
+        new MetricGroup { Name = "肾功能", SortOrder = 2, IsBuiltIn = true },
+        new MetricGroup { Name = "电解质与酸碱", SortOrder = 3, IsBuiltIn = true },
+        new MetricGroup { Name = "免疫与感染", SortOrder = 4, IsBuiltIn = true },
+        new MetricGroup { Name = "营养与代谢", SortOrder = 5, IsBuiltIn = true },
+        new MetricGroup { Name = "其他", SortOrder = 6, IsBuiltIn = true }
+    };
+
+    /// <summary>默认指标 → 默认分类的映射。</summary>
+    public static string GetDefaultGroupName(string metricName) => metricName switch
+    {
+        "尿蛋白定性" or "24小时尿量" => "尿常规",
+        "血红蛋白" => "血常规",
+        "血肌酐" or "尿素氮" or "尿酸" or "肾小球滤过率" or "24小时尿蛋白定量" or "尿蛋白/肌酐" => "肾功能",
+        "血钾" or "血磷" or "血钙" or "二氧化碳结合力" => "电解质与酸碱",
+        "乙肝表面抗原" => "免疫与感染",
+        "血清白蛋白" or "甲状旁腺激素" or "空腹血糖" or "体重" => "营养与代谢",
+        _ => "其他"
+    };
+
+    /// <summary>确保至少存在内置分类。</summary>
+    private static async Task EnsureGroupsAsync(HealthDbContext db, CancellationToken cancellationToken)
+    {
+        if (await db.MetricGroups.AnyAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        db.MetricGroups.AddRange(CreateDefaultGroups());
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>把没有分类的指标按名称归入默认分类（旧库升级用）。</summary>
+    private static async Task AssignMissingGroupsAsync(HealthDbContext db, CancellationToken cancellationToken)
+    {
+        var groups = await db.MetricGroups.ToListAsync(cancellationToken).ConfigureAwait(false);
+        var groupByName = groups.ToDictionary(g => g.Name, StringComparer.OrdinalIgnoreCase);
+
+        var metrics = await db.HealthMetrics
+            .Where(m => m.GroupId == null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (metrics.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var metric in metrics)
+        {
+            if (groupByName.TryGetValue(GetDefaultGroupName(metric.Name), out var group))
+            {
+                metric.GroupId = group.Id;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>按默认分类映射给指标填 GroupId（新库/重置数据用）。</summary>
+    public static void AssignDefaultGroups(IEnumerable<HealthMetric> metrics, IReadOnlyList<MetricGroup> groups)
+    {
+        var groupByName = groups.ToDictionary(g => g.Name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var metric in metrics.Where(m => m.GroupId is null))
+        {
+            if (groupByName.TryGetValue(GetDefaultGroupName(metric.Name), out var group))
+            {
+                metric.GroupId = group.Id;
+            }
+        }
     }
 
     /// <summary>
@@ -226,7 +338,15 @@ public class DatabaseInitializer : IDatabaseInitializer
     {
         var today = DateTime.Today;
 
+        var groups = await db.MetricGroups.ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (groups.Count == 0)
+        {
+            groups = CreateDefaultGroups();
+            db.MetricGroups.AddRange(groups);
+        }
+
         var metrics = CreateDefaultMetrics();
+        AssignDefaultGroups(metrics, groups);
         db.HealthMetrics.AddRange(metrics);
 
         var byName = metrics.ToDictionary(m => m.Name);

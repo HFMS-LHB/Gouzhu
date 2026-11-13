@@ -5,8 +5,24 @@ using HealthTracker.Services;
 
 namespace HealthTracker.ViewModels;
 
+/// <summary>指标管理页里的一个分类分组（含组内指标）。</summary>
+public sealed class MetricGroupSectionViewModel
+{
+    public MetricGroupSectionViewModel(string name, IEnumerable<MetricCardViewModel> items)
+    {
+        Name = name;
+        Items = new ObservableCollection<MetricCardViewModel>(items);
+    }
+
+    public string Name { get; }
+
+    public ObservableCollection<MetricCardViewModel> Items { get; }
+
+    public string CountText => $"{Items.Count} 项";
+}
+
 /// <summary>
-/// 指标管理：列出全部指标，支持新建、编辑、删除。
+/// 指标管理：按分类分组列出全部指标，支持新建、编辑、删除。
 /// </summary>
 public partial class MetricsViewModel : ObservableObject
 {
@@ -27,7 +43,7 @@ public partial class MetricsViewModel : ObservableObject
         _dialogService = dialogService;
     }
 
-    public ObservableCollection<MetricCardViewModel> Metrics { get; } = new();
+    public ObservableCollection<MetricGroupSectionViewModel> Sections { get; } = new();
 
     [ObservableProperty]
     private bool _isBusy;
@@ -45,11 +61,13 @@ public partial class MetricsViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            var groups = await _metricService.GetGroupsAsync().ConfigureAwait(true);
             var metrics = await _metricService.GetMetricsAsync().ConfigureAwait(true);
             var latestRecords = await _metricService.GetLatestRecordsAsync(metrics.Select(m => m.Id)).ConfigureAwait(true);
             var counts = await _metricService.GetRecordCountsAsync().ConfigureAwait(true);
 
-            Metrics.Clear();
+            var cards = new List<MetricCardViewModel>();
+
             foreach (var metric in metrics)
             {
                 latestRecords.TryGetValue(metric.Id, out var latest);
@@ -59,15 +77,33 @@ public partial class MetricsViewModel : ObservableObject
 
                 counts.TryGetValue(metric.Id, out var count);
 
-                var card = new MetricCardViewModel(metric, latest, abnormality, _evaluator)
+                cards.Add(new MetricCardViewModel(metric, latest, abnormality, _evaluator)
                 {
                     RecordCount = count
-                };
-
-                Metrics.Add(card);
+                });
             }
 
-            IsEmpty = Metrics.Count == 0;
+            Sections.Clear();
+
+            foreach (var group in groups)
+            {
+                var items = cards
+                    .Where(c => string.Equals(c.Metric.GroupId, group.Id, StringComparison.Ordinal))
+                    .ToList();
+
+                if (items.Count > 0)
+                {
+                    Sections.Add(new MetricGroupSectionViewModel(group.Name, items));
+                }
+            }
+
+            var ungrouped = cards.Where(c => string.IsNullOrEmpty(c.Metric.GroupId)).ToList();
+            if (ungrouped.Count > 0)
+            {
+                Sections.Add(new MetricGroupSectionViewModel("未分类", ungrouped));
+            }
+
+            IsEmpty = cards.Count == 0;
         }
         finally
         {

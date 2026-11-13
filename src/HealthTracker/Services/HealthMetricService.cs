@@ -43,6 +43,15 @@ public interface IHealthMetricService
     /// 载入默认指标（不含历史数据）：跳过已存在的同名指标，返回新增数量。
     /// </summary>
     Task<int> AddDefaultMetricsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>获取全部分类（按排序号）。</summary>
+    Task<IReadOnlyList<MetricGroup>> GetGroupsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>新建分类；同名分类已存在时直接返回已有分类。</summary>
+    Task<MetricGroup> AddGroupAsync(string name, CancellationToken cancellationToken = default);
+
+    /// <summary>保存仪表盘卡片顺序（传入按新顺序排列的指标 Id）。</summary>
+    Task SaveSortOrdersAsync(IReadOnlyList<string> orderedMetricIds, CancellationToken cancellationToken = default);
 }
 
 public class HealthMetricService : IHealthMetricService
@@ -113,6 +122,7 @@ public class HealthMetricService : IHealthMetricService
             existing.Value1Label = metric.Value1Label;
             existing.Value2Label = metric.Value2Label;
             existing.CategoryOptions = metric.CategoryOptions;
+            existing.GroupId = metric.GroupId;
             existing.SortOrder = metric.SortOrder;
         }
 
@@ -260,6 +270,7 @@ public class HealthMetricService : IHealthMetricService
 
         await db.MetricRecords.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         await db.HealthMetrics.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await db.MetricGroups.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task ResetDemoDataAsync(CancellationToken cancellationToken = default)
@@ -299,9 +310,90 @@ public class HealthMetricService : IHealthMetricService
             candidates[i].SortOrder = maxOrder + 1 + i;
         }
 
+        var groups = await db.MetricGroups.ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (groups.Count == 0)
+        {
+            groups = DatabaseInitializer.CreateDefaultGroups();
+            db.MetricGroups.AddRange(groups);
+        }
+
+        DatabaseInitializer.AssignDefaultGroups(candidates, groups);
+
         db.HealthMetrics.AddRange(candidates);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return candidates.Count;
+    }
+
+    public async Task<IReadOnlyList<MetricGroup>> GetGroupsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        return await db.MetricGroups
+            .AsNoTracking()
+            .OrderBy(g => g.SortOrder)
+            .ThenBy(g => g.Name)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public async Task<MetricGroup> AddGroupAsync(string name, CancellationToken cancellationToken = default)
+    {
+        var trimmed = name.Trim();
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var existing = await db.MetricGroups
+            .FirstOrDefaultAsync(g => g.Name == trimmed, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        var nextOrder = await db.MetricGroups.AnyAsync(cancellationToken).ConfigureAwait(false)
+            ? await db.MetricGroups.MaxAsync(g => g.SortOrder, cancellationToken).ConfigureAwait(false) + 1
+            : 0;
+
+        var group = new MetricGroup
+        {
+            Name = trimmed,
+            SortOrder = nextOrder,
+            IsBuiltIn = false
+        };
+
+        db.MetricGroups.Add(group);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return group;
+    }
+
+    public async Task SaveSortOrdersAsync(
+        IReadOnlyList<string> orderedMetricIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (orderedMetricIds.Count == 0)
+        {
+            return;
+        }
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var orderById = orderedMetricIds
+            .Select((id, index) => (id, index))
+            .ToDictionary(x => x.id, x => x.index);
+
+        var metrics = await db.HealthMetrics.ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        foreach (var metric in metrics)
+        {
+            if (orderById.TryGetValue(metric.Id, out var order))
+            {
+                metric.SortOrder = order;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

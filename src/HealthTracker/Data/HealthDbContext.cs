@@ -16,6 +16,8 @@ public class HealthDbContext : DbContext
 
     public DbSet<MetricRecord> MetricRecords => Set<MetricRecord>();
 
+    public DbSet<MetricGroup> MetricGroups => Set<MetricGroup>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -29,6 +31,7 @@ public class HealthDbContext : DbContext
             entity.Property(e => e.Unit).HasMaxLength(32);
             entity.Property(e => e.ColorHex).HasMaxLength(16);
             entity.Property(e => e.CategoryOptions).HasMaxLength(2048);
+            entity.Property(e => e.GroupId).HasMaxLength(64);
             entity.Property(e => e.Type).HasConversion<int>();
         });
 
@@ -46,6 +49,15 @@ public class HealthDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(e => e.MetricId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<MetricGroup>(entity =>
+        {
+            entity.ToTable("MetricGroups");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).IsRequired();
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(32);
+            entity.HasIndex(e => e.Name).IsUnique();
         });
     }
 }

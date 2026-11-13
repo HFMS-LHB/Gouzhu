@@ -29,10 +29,10 @@
                 </LinearGradientBrush>
             </Border.Background>
             <Border.Shadow>
-                <!-- Android 的阴影不支持圆角裁剪，只在 WinUI 使用 -->
+                <!-- Android 的阴影不支持圆角裁剪；WinUI 也只用很轻的阴影 -->
                 <OnPlatform x:TypeArguments="Shadow">
                     <On Platform="WinUI">
-                        <Shadow Brush="#6C4FC4" Offset="0,8" Radius="20" Opacity="0.30" />
+                        <Shadow Brush="#6C4FC4" Offset="0,4" Radius="14" Opacity="0.18" />
                     </On>
                 </OnPlatform>
             </Border.Shadow>
@@ -55,23 +55,27 @@
 
         <!-- 小标题 -->
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-            <Label Text="健康指标" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                <Label Text="健康指标" Style="{StaticResource SectionTitle}" />
+                <Label Text="按住卡片拖动即可调整顺序" Style="{StaticResource TinyCaption}" />
+            </VerticalStackLayout>
             <Button Grid.Column="1"
                     Text="管理指标"
                     Style="{StaticResource LinkButton}"
                     Command="{Binding OpenMetricsCommand}" />
         </Grid>
 
-        <!-- 指标卡片网格 -->
+        <!-- 指标卡片网格（卡片可拖拽排序） -->
         <CollectionView Grid.Row="2"
                         ItemsSource="{Binding Cards}"
                         SelectionMode="None"
+                        BackgroundColor="Transparent"
                         Margin="0,0,0,8">
             <CollectionView.ItemsLayout>
                 <GridItemsLayout Orientation="Vertical"
                                  Span="2"
-                                 HorizontalItemSpacing="12"
-                                 VerticalItemSpacing="12" />
+                                 HorizontalItemSpacing="16"
+                                 VerticalItemSpacing="16" />
             </CollectionView.ItemsLayout>
 
             <CollectionView.ItemTemplate>
@@ -80,6 +84,8 @@
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenMetricCommand}"
                                                   CommandParameter="{Binding .}" />
+                            <DragGestureRecognizer CanDrag="True" DragStarting="OnCardDragStarting" />
+                            <DropGestureRecognizer AllowDrop="True" Drop="OnCardDrop" />
                         </Border.GestureRecognizers>
 
                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">

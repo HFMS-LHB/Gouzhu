@@ -121,6 +121,29 @@ foreach ($rawStep in $Steps.Split(';')) {
     $arg = if ($parts.Count -gt 1) { $parts[1] } else { '' }
 
     switch ($verb) {
+        'drag' {
+            # 窗口内坐标拖动：drag x1,y1,x2,y2
+            $coords = $arg.Split(',')
+            $x1 = [int]($script:rect.Left + [double]$coords[0])
+            $y1 = [int]($script:rect.Top + [double]$coords[1])
+            $x2 = [int]($script:rect.Left + [double]$coords[2])
+            $y2 = [int]($script:rect.Top + [double]$coords[3])
+            Invoke-Focus
+            [Win32Ui]::SetCursorPos($x1, $y1) | Out-Null
+            Start-Sleep -Milliseconds 300
+            [Win32Ui]::mouse_event(0x0002, 0, 0, 0, [IntPtr]::Zero)
+            Start-Sleep -Milliseconds 200
+            for ($i = 1; $i -le 14; $i++) {
+                $nx = [int]($x1 + ($x2 - $x1) * $i / 14)
+                $ny = [int]($y1 + ($y2 - $y1) * $i / 14)
+                [Win32Ui]::SetCursorPos($nx, $ny) | Out-Null
+                Start-Sleep -Milliseconds 40
+            }
+            Start-Sleep -Milliseconds 300
+            [Win32Ui]::mouse_event(0x0004, 0, 0, 0, [IntPtr]::Zero)
+            Start-Sleep -Milliseconds 1200
+            "drag -> $arg"
+        }
         'move' {
             $coords = $arg.Split(',')
             [Win32Ui]::SetCursorPos([int]($script:rect.Left + [double]$coords[0]), [int]($script:rect.Top + [double]$coords[1])) | Out-Null

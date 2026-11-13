@@ -80,20 +80,20 @@
 
     <!-- ===== 卡片（Border + 阴影） ===== -->
     <!-- 注意：Android 上 Border 的 Shadow 会按矩形绘制（圆角外露出灰/黑色直角），
-         所以只在 WinUI 使用阴影，Android/iOS 改用 1px 描边来区分卡片边界。 -->
+         所以阴影只在 WinUI 保留且尽量轻，而描边在所有平台都启用，保证卡片边界清晰。 -->
     <Style x:Key="CardBorder" TargetType="Border">
         <Setter Property="BackgroundColor"
                 Value="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}" />
-        <Setter Property="StrokeThickness" Value="{OnPlatform Default=1, WinUI=0}" />
+        <Setter Property="StrokeThickness" Value="1" />
         <Setter Property="Stroke"
-                Value="{AppThemeBinding Light=#141F2333, Dark=#22FFFFFF}" />
+                Value="{AppThemeBinding Light={StaticResource LightCardBorder}, Dark={StaticResource DarkCardBorder}}" />
         <Setter Property="StrokeShape" Value="RoundRectangle 18" />
         <Setter Property="Padding" Value="16" />
         <Setter Property="Shadow">
             <Setter.Value>
                 <OnPlatform x:TypeArguments="Shadow">
                     <On Platform="WinUI">
-                        <Shadow Brush="{StaticResource Black}" Offset="0,6" Radius="18" Opacity="0.10" />
+                        <Shadow Brush="{StaticResource Black}" Offset="0,2" Radius="10" Opacity="0.05" />
                     </On>
                 </OnPlatform>
             </Setter.Value>

@@ -96,6 +96,44 @@ public partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
 
+    /// <summary>
+    /// 拖拽排序：把 <paramref name="draggedMetricId"/> 移动到目标卡片的位置，并持久化新的顺序。
+    /// </summary>
+    public async Task MoveCardAsync(string draggedMetricId, string targetMetricId)
+    {
+        if (string.Equals(draggedMetricId, targetMetricId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var fromIndex = -1;
+        var toIndex = -1;
+
+        for (var i = 0; i < Cards.Count; i++)
+        {
+            if (Cards[i].Metric.Id == draggedMetricId)
+            {
+                fromIndex = i;
+            }
+
+            if (Cards[i].Metric.Id == targetMetricId)
+            {
+                toIndex = i;
+            }
+        }
+
+        if (fromIndex < 0 || toIndex < 0)
+        {
+            return;
+        }
+
+        Cards.Move(fromIndex, toIndex);
+
+        await _metricService
+            .SaveSortOrdersAsync(Cards.Select(c => c.Metric.Id).ToList())
+            .ConfigureAwait(true);
+    }
+
     [RelayCommand]
     private async Task OpenMetricAsync(MetricCardViewModel? card)
     {

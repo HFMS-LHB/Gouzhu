@@ -48,6 +48,9 @@ public class HealthMetric
     /// </summary>
     public string? CategoryOptions { get; set; }
 
+    /// <summary>所属分类（对应 <see cref="MetricGroup"/>，为空表示未分类）。</summary>
+    public string? GroupId { get; set; }
+
     /// <summary>仪表盘中的排序序号（升序）。</summary>
     public int SortOrder { get; set; }
 
