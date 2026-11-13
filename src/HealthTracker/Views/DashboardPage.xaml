@@ -8,11 +8,6 @@
              x:Name="Root"
              Title="健康管理">
 
-
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="新建指标" Command="{Binding AddMetricCommand}" />
-    </ContentPage.ToolbarItems>
-
     <Grid RowDefinitions="Auto,Auto,*" Padding="16,10,16,0" RowSpacing="14">
 
         <!-- 顶部概览卡片（此区域左右滑动可切换标签页） -->
@@ -62,9 +57,10 @@
                 <Label Text="按住卡片拖动即可调整顺序" Style="{StaticResource TinyCaption}" />
             </VerticalStackLayout>
             <Button Grid.Column="1"
-                    Text="管理指标"
+                    Text="新建指标"
                     Style="{StaticResource LinkButton}"
-                    Command="{Binding OpenMetricsCommand}" />
+                    VerticalOptions="Center"
+                    Command="{Binding AddMetricCommand}" />
         </Grid>
 
         <!-- 指标卡片网格（卡片可拖拽排序） -->

@@ -66,7 +66,7 @@
                                     </VerticalStackLayout>
 
                                     <HorizontalStackLayout Grid.Column="2" Spacing="2" VerticalOptions="Center">
-                                        <Button Text="改名"
+                                        <Button Text="重命名"
                                                 Style="{StaticResource LinkButton}"
                                                 Command="{Binding Source={x:Reference Root}, Path=BindingContext.RenameCommand}"
                                                 CommandParameter="{Binding .}" />

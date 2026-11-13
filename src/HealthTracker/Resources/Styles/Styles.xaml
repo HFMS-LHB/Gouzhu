@@ -23,6 +23,7 @@
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="HeightRequest" Value="48" />
         <Setter Property="Padding" Value="16,0" />
+        <Setter Property="BorderWidth" Value="0" />
     </Style>
 
     <Style TargetType="Entry">
@@ -195,6 +196,7 @@
 
     <!-- ===== 按钮 ===== -->
     <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="BorderWidth" Value="0" />
         <Setter Property="BackgroundColor"
                 Value="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}" />
         <Setter Property="TextColor"
@@ -205,6 +207,7 @@
     </Style>
 
     <Style x:Key="DangerButton" TargetType="Button">
+        <Setter Property="BorderWidth" Value="0" />
         <Setter Property="BackgroundColor"
                 Value="{AppThemeBinding Light={StaticResource DangerSoft}, Dark={StaticResource DarkDangerSoft}}" />
         <Setter Property="TextColor" Value="{StaticResource Danger}" />
@@ -214,6 +217,7 @@
     </Style>
 
     <Style x:Key="LinkButton" TargetType="Button">
+        <Setter Property="BorderWidth" Value="0" />
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="TextColor" Value="{StaticResource Primary}" />
         <Setter Property="FontSize" Value="13" />
@@ -242,3 +246,4 @@
     </Style>
 
 </ResourceDictionary>
+
