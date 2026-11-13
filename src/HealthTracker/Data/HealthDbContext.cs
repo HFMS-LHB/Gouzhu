@@ -1,4 +1,5 @@
 using HealthTracker.Models;
+using HealthTracker.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace HealthTracker.Data;
@@ -8,8 +9,39 @@ namespace HealthTracker.Data;
 /// </summary>
 public class HealthDbContext : DbContext
 {
-    public HealthDbContext(DbContextOptions<HealthDbContext> options) : base(options)
+    private readonly IDataChangeNotifier? _notifier;
+
+    public HealthDbContext(DbContextOptions<HealthDbContext> options, IDataChangeNotifier? notifier = null)
+        : base(options)
     {
+        _notifier = notifier;
+    }
+
+    /// <summary>导入备份时置为 true，避免写库触发"数据变动自动备份"。</summary>
+    public bool SuppressNotifications { get; set; }
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await base.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (!SuppressNotifications)
+        {
+            _notifier?.NotifyChanged();
+        }
+
+        return result;
+    }
+
+    public override int SaveChanges()
+    {
+        var result = base.SaveChanges();
+
+        if (!SuppressNotifications)
+        {
+            _notifier?.NotifyChanged();
+        }
+
+        return result;
     }
 
     public DbSet<HealthMetric> HealthMetrics => Set<HealthMetric>();

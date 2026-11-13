@@ -47,6 +47,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<IThemeService, ThemeService>();
         builder.Services.AddSingleton<IDialogService, DialogService>();
         builder.Services.AddSingleton<INavigator, AppNavigator>();
+        builder.Services.AddSingleton<IDataChangeNotifier, DataChangeNotifier>();
+        builder.Services.AddSingleton<IWebDavClient, WebDavClient>();
+        builder.Services.AddSingleton<IBackupSettingsService, BackupSettingsService>();
+        builder.Services.AddSingleton<IBackupService, BackupService>();
 
         // ===== 标签页（常驻） =====
         builder.Services.AddSingleton<DashboardViewModel>();
@@ -67,6 +71,8 @@ public static class MauiProgram
         builder.Services.AddTransient<MetricsGroupPage>();
         builder.Services.AddTransient<GroupManageViewModel>();
         builder.Services.AddTransient<GroupManagePage>();
+        builder.Services.AddTransient<BackupViewModel>();
+        builder.Services.AddTransient<BackupPage>();
 
         builder.Services.AddSingleton<AppShell>();
 
@@ -117,24 +123,6 @@ public static class MauiProgram
             control.UseSystemFocusVisuals = false;
             control.FocusVisualPrimaryThickness = noThickness;
             control.FocusVisualSecondaryThickness = noThickness;
-
-            // 覆盖 WinUI 文本控件的主题资源：聚焦 / 悬停时的背景与边框都设为透明
-            control.Resources["TextControlBackgroundFocused"] = transparent;
-            control.Resources["TextControlBackgroundPointerOver"] = transparent;
-            control.Resources["TextControlBackground"] = transparent;
-            control.Resources["TextControlBorderBrushFocused"] = transparent;
-            control.Resources["TextControlBorderBrushPointerOver"] = transparent;
-            control.Resources["TextControlBorderBrush"] = transparent;
-            control.Resources["TextControlBorderThemeThicknessFocused"] = noThickness;
-            control.Resources["TextControlBorderThemeThickness"] = noThickness;
-
-            // CalendarDatePicker / ComboBox 等自身的聚焦资源
-            control.Resources["CalendarDatePickerBackground"] = transparent;
-            control.Resources["CalendarDatePickerBackgroundPointerOver"] = transparent;
-            control.Resources["CalendarDatePickerBackgroundFocused"] = transparent;
-            control.Resources["ComboBoxBackground"] = transparent;
-            control.Resources["ComboBoxBackgroundPointerOver"] = transparent;
-            control.Resources["ComboBoxBackgroundFocused"] = transparent;
         }
 #endif
     }

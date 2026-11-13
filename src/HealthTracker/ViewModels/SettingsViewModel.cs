@@ -84,6 +84,12 @@ public partial class SettingsViewModel : ObservableObject
     private Task SwipeRightAsync() => _navigator.GoToTabAsync(1);
 
     [RelayCommand]
+    private async Task OpenBackupAsync()
+    {
+        await _navigator.GoToBackupAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand]
     private async Task ResetDemoDataAsync()
     {
         var confirmed = await _dialogService

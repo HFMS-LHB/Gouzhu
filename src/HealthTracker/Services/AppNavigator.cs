@@ -21,6 +21,8 @@ public interface INavigator
 
     Task GoToGroupManageAsync();
 
+    Task GoToBackupAsync();
+
     /// <summary>切换到指定标签页（0=健康，1=指标，2=设置）。</summary>
     Task GoToTabAsync(int tabIndex);
 
@@ -95,6 +97,12 @@ public class AppNavigator : INavigator
     public async Task GoToGroupManageAsync()
     {
         var page = _services.GetRequiredService<GroupManagePage>();
+        await PushAsync(page).ConfigureAwait(true);
+    }
+
+    public async Task GoToBackupAsync()
+    {
+        var page = _services.GetRequiredService<BackupPage>();
         await PushAsync(page).ConfigureAwait(true);
     }
 
