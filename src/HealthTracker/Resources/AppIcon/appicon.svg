@@ -6,8 +6,8 @@
     </linearGradient>
   </defs>
 
-  <!-- 圆角背景（自适应图标会被系统掩码裁剪，这里保留全幅渐变） -->
-  <rect x="0" y="0" width="512" height="512" fill="url(#bgGrad)"/>
+  <!-- 圆角背景：Android 自适应图标会被系统掩码裁剪，Windows 任务栏/开始菜单显示为圆角矩形 -->
+  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="url(#bgGrad)"/>
 
   <!-- 装饰光晕 -->
   <circle cx="128" cy="112" r="96" fill="#FFFFFF" opacity="0.08"/>

@@ -5,6 +5,7 @@
              x:Class="HealthTracker.Views.MetricsPage"
              x:DataType="vm:MetricsViewModel"
              x:Name="Root"
+             Shell.NavBarIsVisible="False"
              Title="指标管理">
 
     <Grid RowDefinitions="Auto,*" Padding="16,10,16,0" RowSpacing="10">

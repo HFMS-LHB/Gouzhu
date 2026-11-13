@@ -6,6 +6,7 @@
              x:Class="HealthTracker.Views.DashboardPage"
              x:DataType="vm:DashboardViewModel"
              x:Name="Root"
+             Shell.NavBarIsVisible="False"
              Title="健康管理">
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="16,10,16,0" RowSpacing="14">

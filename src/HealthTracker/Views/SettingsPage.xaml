@@ -5,6 +5,7 @@
              x:Class="HealthTracker.Views.SettingsPage"
              x:DataType="vm:SettingsViewModel"
              x:Name="Root"
+             Shell.NavBarIsVisible="False"
              Title="设置">
 
 

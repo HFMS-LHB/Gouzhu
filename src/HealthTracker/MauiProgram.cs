@@ -84,41 +84,58 @@ public static class MauiProgram
     }
 
     /// <summary>
-    /// WinUI 的 TextBox / CalendarDatePicker 等控件自带边框与下划线，
-    /// 而页面统一用 Border 包裹输入框；这里去掉原生边框，保持与 Android 端一致的观感。
+    /// WinUI 的 TextBox / CalendarDatePicker 等控件自带边框、下划线与聚焦态背景，
+    /// 而页面统一用 Border 包裹输入框；这里去掉原生边框与聚焦高亮，保持与 Android 端一致的观感。
     /// </summary>
     private static void RemoveWindowsInputBorders()
     {
 #if WINDOWS
         Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoNativeBorder", (handler, _) =>
-        {
-            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
-            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        });
+            RemoveNativeChrome(handler.PlatformView));
 
         Microsoft.Maui.Handlers.EditorHandler.Mapper.AppendToMapping("NoNativeBorder", (handler, _) =>
-        {
-            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
-            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        });
+            RemoveNativeChrome(handler.PlatformView));
 
         Microsoft.Maui.Handlers.DatePickerHandler.Mapper.AppendToMapping("NoNativeBorder", (handler, _) =>
-        {
-            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
-            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        });
+            RemoveNativeChrome(handler.PlatformView));
 
         Microsoft.Maui.Handlers.TimePickerHandler.Mapper.AppendToMapping("NoNativeBorder", (handler, _) =>
-        {
-            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
-            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        });
+            RemoveNativeChrome(handler.PlatformView));
 
         Microsoft.Maui.Handlers.PickerHandler.Mapper.AppendToMapping("NoNativeBorder", (handler, _) =>
+            RemoveNativeChrome(handler.PlatformView));
+
+        static void RemoveNativeChrome(Microsoft.UI.Xaml.Controls.Control control)
         {
-            handler.PlatformView.BorderThickness = new Microsoft.UI.Xaml.Thickness(0);
-            handler.PlatformView.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        });
+            var transparent = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            var noThickness = new Microsoft.UI.Xaml.Thickness(0);
+
+            control.BorderThickness = noThickness;
+            control.Background = transparent;
+
+            // 去掉聚焦时的系统焦点框（否则会看到一圈半透明/虚线框）
+            control.UseSystemFocusVisuals = false;
+            control.FocusVisualPrimaryThickness = noThickness;
+            control.FocusVisualSecondaryThickness = noThickness;
+
+            // 覆盖 WinUI 文本控件的主题资源：聚焦 / 悬停时的背景与边框都设为透明
+            control.Resources["TextControlBackgroundFocused"] = transparent;
+            control.Resources["TextControlBackgroundPointerOver"] = transparent;
+            control.Resources["TextControlBackground"] = transparent;
+            control.Resources["TextControlBorderBrushFocused"] = transparent;
+            control.Resources["TextControlBorderBrushPointerOver"] = transparent;
+            control.Resources["TextControlBorderBrush"] = transparent;
+            control.Resources["TextControlBorderThemeThicknessFocused"] = noThickness;
+            control.Resources["TextControlBorderThemeThickness"] = noThickness;
+
+            // CalendarDatePicker / ComboBox 等自身的聚焦资源
+            control.Resources["CalendarDatePickerBackground"] = transparent;
+            control.Resources["CalendarDatePickerBackgroundPointerOver"] = transparent;
+            control.Resources["CalendarDatePickerBackgroundFocused"] = transparent;
+            control.Resources["ComboBoxBackground"] = transparent;
+            control.Resources["ComboBoxBackgroundPointerOver"] = transparent;
+            control.Resources["ComboBoxBackgroundFocused"] = transparent;
+        }
 #endif
     }
 }
