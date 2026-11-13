@@ -12,15 +12,18 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IThemeService _themeService;
     private readonly IHealthMetricService _metricService;
     private readonly IDialogService _dialogService;
+    private readonly INavigator _navigator;
 
     public SettingsViewModel(
         IThemeService themeService,
         IHealthMetricService metricService,
-        IDialogService dialogService)
+        IDialogService dialogService,
+        INavigator navigator)
     {
         _themeService = themeService;
         _metricService = metricService;
         _dialogService = dialogService;
+        _navigator = navigator;
 
         AppVersionText = $"版本 {AppInfo.Current.VersionString}（{AppInfo.Current.BuildString}）";
         SyncThemeFlags();
@@ -71,6 +74,14 @@ public partial class SettingsViewModel : ObservableObject
         _themeService.Apply(ThemeMode.Dark);
         SyncThemeFlags();
     }
+
+    /// <summary>已在最后一个标签页，向左滑不处理。</summary>
+    [RelayCommand]
+    private Task SwipeLeftAsync() => Task.CompletedTask;
+
+    /// <summary>手指向右滑 → 切到"指标"页。</summary>
+    [RelayCommand]
+    private Task SwipeRightAsync() => _navigator.GoToTabAsync(1);
 
     [RelayCommand]
     private async Task ResetDemoDataAsync()

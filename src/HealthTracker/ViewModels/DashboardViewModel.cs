@@ -97,6 +97,14 @@ public partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
 
+    /// <summary>手指向左滑 → 切到"指标"页。</summary>
+    [RelayCommand]
+    private Task SwipeLeftAsync() => _navigator.GoToTabAsync(1);
+
+    /// <summary>已在第一个标签页，向右滑不处理。</summary>
+    [RelayCommand]
+    private Task SwipeRightAsync() => Task.CompletedTask;
+
     /// <summary>
     /// 拖拽排序：把 <paramref name="draggedMetricId"/> 移动到目标卡片的位置，并持久化新的顺序。
     /// </summary>

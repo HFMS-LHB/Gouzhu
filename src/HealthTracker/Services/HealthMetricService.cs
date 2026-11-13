@@ -52,6 +52,15 @@ public interface IHealthMetricService
     /// <summary>新建分类；同名分类已存在时直接返回已有分类。</summary>
     Task<MetricGroup> AddGroupAsync(string name, CancellationToken cancellationToken = default);
 
+    /// <summary>重命名分类（名称重复时返回 false）。</summary>
+    Task<bool> RenameGroupAsync(string groupId, string newName, CancellationToken cancellationToken = default);
+
+    /// <summary>删除分类，分类下的指标移到"未分类"（记录保留）。</summary>
+    Task DeleteGroupAsync(string groupId, CancellationToken cancellationToken = default);
+
+    /// <summary>保存分类顺序（传入按新顺序排列的分类 Id）。</summary>
+    Task SaveGroupSortOrdersAsync(IReadOnlyList<string> orderedGroupIds, CancellationToken cancellationToken = default);
+
     /// <summary>保存仪表盘卡片顺序（传入按新顺序排列的指标 Id）。</summary>
     Task SaveSortOrdersAsync(IReadOnlyList<string> orderedMetricIds, CancellationToken cancellationToken = default);
 
@@ -381,6 +390,100 @@ public class HealthMetricService : IHealthMetricService
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return group;
+    }
+
+    public async Task<bool> RenameGroupAsync(
+        string groupId,
+        string newName,
+        CancellationToken cancellationToken = default)
+    {
+        var trimmed = newName.Trim();
+
+        if (trimmed.Length == 0)
+        {
+            return false;
+        }
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var group = await db.MetricGroups
+            .FirstOrDefaultAsync(g => g.Id == groupId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (group is null)
+        {
+            return false;
+        }
+
+        var duplicated = await db.MetricGroups
+            .AnyAsync(g => g.Id != groupId && g.Name == trimmed, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (duplicated)
+        {
+            return false;
+        }
+
+        group.Name = trimmed;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return true;
+    }
+
+    public async Task DeleteGroupAsync(string groupId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var group = await db.MetricGroups
+            .FirstOrDefaultAsync(g => g.Id == groupId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (group is null)
+        {
+            return;
+        }
+
+        // 分类下的指标保留，只把归属清空（显示为"未分类"）
+        var metrics = await db.HealthMetrics
+            .Where(m => m.GroupId == groupId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var metric in metrics)
+        {
+            metric.GroupId = null;
+        }
+
+        db.MetricGroups.Remove(group);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SaveGroupSortOrdersAsync(
+        IReadOnlyList<string> orderedGroupIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (orderedGroupIds.Count == 0)
+        {
+            return;
+        }
+
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var orderById = orderedGroupIds
+            .Select((id, index) => (id, index))
+            .ToDictionary(x => x.id, x => x.index);
+
+        var groups = await db.MetricGroups.ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        foreach (var group in groups)
+        {
+            if (orderById.TryGetValue(group.Id, out var order))
+            {
+                group.SortOrder = order;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SaveSortOrdersAsync(

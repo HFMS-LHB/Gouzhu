@@ -4,9 +4,11 @@
              xmlns:vm="clr-namespace:HealthTracker.ViewModels"
              x:Class="HealthTracker.Views.SettingsPage"
              x:DataType="vm:SettingsViewModel"
+             x:Name="Root"
              Title="设置">
 
-    <ScrollView>
+
+    <ScrollView x:Name="SettingsScroll">
         <VerticalStackLayout Padding="16,12,16,28" Spacing="14">
 
             <!-- 外观 -->
@@ -111,3 +113,6 @@
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
+
+
+

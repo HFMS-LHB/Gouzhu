@@ -7,24 +7,29 @@
              x:Name="Root"
              Title="指标管理">
 
+
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="新建指标" Command="{Binding AddCommand}" />
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,*" Padding="16,10,16,0" RowSpacing="10">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+
+        <Grid Grid.Row="0" x:Name="CategoryHeader" ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <VerticalStackLayout Spacing="2">
                 <Label Text="全部分类" Style="{StaticResource SectionTitle}" />
-                <Label Text="点开分类查看该分类下的指标" Style="{StaticResource Caption}" />
+                <Label Text="按住分类卡片拖动排序，点开查看该分类下的指标" Style="{StaticResource Caption}" />
             </VerticalStackLayout>
-            <Button Grid.Column="1"
-                    Text="＋ 新建"
-                    HeightRequest="38"
-                    FontSize="13"
-                    CornerRadius="12"
-                    Padding="14,0"
-                    VerticalOptions="Center"
-                    Command="{Binding AddCommand}" />
+            <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                <Button Text="管理分类"
+                        Style="{StaticResource LinkButton}"
+                        Command="{Binding ManageGroupsCommand}" />
+                <Button Text="＋ 新建"
+                        HeightRequest="38"
+                        FontSize="13"
+                        CornerRadius="12"
+                        Padding="14,0"
+                        Command="{Binding AddCommand}" />
+            </HorizontalStackLayout>
         </Grid>
 
         <CollectionView Grid.Row="1"
@@ -45,6 +50,8 @@
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenGroupCommand}"
                                                   CommandParameter="{Binding .}" />
+                            <DragGestureRecognizer CanDrag="True" DragStarting="OnGroupCardDragStarting" />
+                            <DropGestureRecognizer AllowDrop="True" Drop="OnGroupCardDrop" />
                         </Border.GestureRecognizers>
 
                         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
@@ -108,3 +115,5 @@
         </CollectionView>
     </Grid>
 </ContentPage>
+
+

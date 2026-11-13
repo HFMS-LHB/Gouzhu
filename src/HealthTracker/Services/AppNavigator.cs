@@ -19,6 +19,11 @@ public interface INavigator
 
     Task GoToGroupMetricsAsync(string? groupId, string groupName);
 
+    Task GoToGroupManageAsync();
+
+    /// <summary>切换到指定标签页（0=健康，1=指标，2=设置）。</summary>
+    Task GoToTabAsync(int tabIndex);
+
     Task GoBackAsync();
 }
 
@@ -85,6 +90,29 @@ public class AppNavigator : INavigator
         }
 
         await PushAsync(page).ConfigureAwait(true);
+    }
+
+    public async Task GoToGroupManageAsync()
+    {
+        var page = _services.GetRequiredService<GroupManagePage>();
+        await PushAsync(page).ConfigureAwait(true);
+    }
+
+    public async Task GoToTabAsync(int tabIndex)
+    {
+        if (Shell.Current is null)
+        {
+            return;
+        }
+
+        var routes = new[] { "//dashboard", "//metrics", "//settings" };
+
+        if (tabIndex < 0 || tabIndex >= routes.Length)
+        {
+            return;
+        }
+
+        await Shell.Current.GoToAsync(routes[tabIndex]).ConfigureAwait(true);
     }
 
     public async Task GoBackAsync()

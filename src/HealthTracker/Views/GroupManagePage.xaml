@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:HealthTracker.ViewModels"
+             x:Class="HealthTracker.Views.GroupManagePage"
+             x:DataType="vm:GroupManageViewModel"
+             x:Name="Root"
+             Shell.TabBarIsVisible="False"
+             Title="分类管理">
+
+    <Grid RowDefinitions="Auto,*" Padding="16,10,16,0" RowSpacing="10">
+
+        <!-- 新建分类 -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Border Style="{StaticResource InputBorder}" HeightRequest="42">
+                <Entry Text="{Binding NewGroupName}" Placeholder="新建分类，如：凝血功能" MaxLength="12" />
+            </Border>
+            <Button Grid.Column="1"
+                    Text="新建"
+                    HeightRequest="42"
+                    Padding="16,0"
+                    FontSize="13"
+                    CornerRadius="12"
+                    Command="{Binding AddCommand}" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="12" Padding="0,4,0,20">
+
+                <Label Text="用 ↑ ↓ 调整分类顺序（顺序会同步到指标管理首页）"
+                       Style="{StaticResource TinyCaption}"
+                       Padding="4,0" />
+
+                <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Groups}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:GroupRowViewModel">
+                            <Border Style="{StaticResource CardBorder}" Padding="12">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <!-- 排序 -->
+                                    <VerticalStackLayout Grid.Column="0" Spacing="0" VerticalOptions="Center">
+                                        <Button Text="↑"
+                                                FontSize="15"
+                                                HeightRequest="26"
+                                                WidthRequest="32"
+                                                Padding="0"
+                                                CornerRadius="8"
+                                                BackgroundColor="Transparent"
+                                                TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.MoveUpCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Text="↓"
+                                                FontSize="15"
+                                                HeightRequest="26"
+                                                WidthRequest="32"
+                                                Padding="0"
+                                                CornerRadius="8"
+                                                BackgroundColor="Transparent"
+                                                TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.MoveDownCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout>
+
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                        <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" />
+                                        <Label Text="{Binding CountText}" Style="{StaticResource TinyCaption}" />
+                                    </VerticalStackLayout>
+
+                                    <HorizontalStackLayout Grid.Column="2" Spacing="2" VerticalOptions="Center">
+                                        <Button Text="改名"
+                                                Style="{StaticResource LinkButton}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.RenameCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Text="删除"
+                                                Style="{StaticResource LinkButton}"
+                                                TextColor="{StaticResource Danger}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </HorizontalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="10" Padding="24,40" IsVisible="{Binding IsEmpty}">
+                    <Label Text="还没有分类" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                    <Label Text="在上方输入名称即可新建分类" Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

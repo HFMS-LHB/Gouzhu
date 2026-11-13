@@ -8,14 +8,16 @@
              x:Name="Root"
              Title="健康管理">
 
+
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="新建指标" Command="{Binding AddMetricCommand}" />
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="16,10,16,0" RowSpacing="14">
 
-        <!-- 顶部概览卡片 -->
+        <!-- 顶部概览卡片（此区域左右滑动可切换标签页） -->
         <Border Grid.Row="0"
+                x:Name="SummaryCard"
                 Padding="18"
                 StrokeThickness="0"
                 MinimumHeightRequest="118">
@@ -54,7 +56,7 @@
         </Border>
 
         <!-- 小标题 -->
-        <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+        <Grid Grid.Row="1" x:Name="MetricsHeader" ColumnDefinitions="*,Auto">
             <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                 <Label Text="健康指标" Style="{StaticResource SectionTitle}" />
                 <Label Text="按住卡片拖动即可调整顺序" Style="{StaticResource TinyCaption}" />
@@ -178,3 +180,5 @@
         </CollectionView>
     </Grid>
 </ContentPage>
+
+

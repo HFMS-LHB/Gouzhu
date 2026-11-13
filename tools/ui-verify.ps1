@@ -132,17 +132,49 @@ foreach ($rawStep in $Steps.Split(';')) {
             [Win32Ui]::SetCursorPos($x1, $y1) | Out-Null
             Start-Sleep -Milliseconds 300
             [Win32Ui]::mouse_event(0x0002, 0, 0, 0, [IntPtr]::Zero)
-            Start-Sleep -Milliseconds 200
+            Start-Sleep -Milliseconds 850
             for ($i = 1; $i -le 14; $i++) {
                 $nx = [int]($x1 + ($x2 - $x1) * $i / 14)
                 $ny = [int]($y1 + ($y2 - $y1) * $i / 14)
                 [Win32Ui]::SetCursorPos($nx, $ny) | Out-Null
-                Start-Sleep -Milliseconds 40
+                Start-Sleep -Milliseconds 50
             }
-            Start-Sleep -Milliseconds 300
+            Start-Sleep -Milliseconds 500
             [Win32Ui]::mouse_event(0x0004, 0, 0, 0, [IntPtr]::Zero)
             Start-Sleep -Milliseconds 1200
             "drag -> $arg"
+        }
+        'swipe' {
+            # 窗口内快速横向滑动：swipe x1,y1,x2,y2
+            $coords = $arg.Split(',')
+            $x1 = [int]($script:rect.Left + [double]$coords[0])
+            $y1 = [int]($script:rect.Top + [double]$coords[1])
+            $x2 = [int]($script:rect.Left + [double]$coords[2])
+            $y2 = [int]($script:rect.Top + [double]$coords[3])
+            Invoke-Focus
+            [Win32Ui]::SetCursorPos($x1, $y1) | Out-Null
+            Start-Sleep -Milliseconds 150
+            [Win32Ui]::mouse_event(0x0002, 0, 0, 0, [IntPtr]::Zero)
+            for ($i = 1; $i -le 10; $i++) {
+                $nx = [int]($x1 + ($x2 - $x1) * $i / 10)
+                $ny = [int]($y1 + ($y2 - $y1) * $i / 10)
+                [Win32Ui]::SetCursorPos($nx, $ny) | Out-Null
+                Start-Sleep -Milliseconds 15
+            }
+            [Win32Ui]::mouse_event(0x0004, 0, 0, 0, [IntPtr]::Zero)
+            Start-Sleep -Milliseconds 1200
+            "swipe -> $arg"
+        }
+        'clickat' {
+            $coords = $arg.Split(',')
+            Invoke-Click ($script:rect.Left + [double]$coords[0]) ($script:rect.Top + [double]$coords[1])
+            Start-Sleep -Milliseconds 900
+            "clickat -> $arg"
+        }
+        'type' {
+            [System.Windows.Forms.SendKeys]::SendWait($arg)
+            Start-Sleep -Milliseconds 400
+            "type -> $arg"
         }
         'move' {
             $coords = $arg.Split(',')

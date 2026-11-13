@@ -108,6 +108,20 @@ public partial class MetricsViewModel : ObservableObject
     private Task RefreshAsync() => LoadAsync();
 
     [RelayCommand]
+    private async Task ManageGroupsAsync()
+    {
+        await _navigator.GoToGroupManageAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>手指向左滑 → 切到"设置"页。</summary>
+    [RelayCommand]
+    private Task SwipeLeftAsync() => _navigator.GoToTabAsync(2);
+
+    /// <summary>手指向右滑 → 切到"健康"页。</summary>
+    [RelayCommand]
+    private Task SwipeRightAsync() => _navigator.GoToTabAsync(0);
+
+    [RelayCommand]
     private async Task AddAsync()
     {
         await _navigator.GoToMetricEditorAsync().ConfigureAwait(true);
@@ -122,5 +136,47 @@ public partial class MetricsViewModel : ObservableObject
         }
 
         await _navigator.GoToGroupMetricsAsync(group.GroupId, group.Name).ConfigureAwait(true);
+    }
+
+    /// <summary>拖拽排序：把分类卡片拖到目标分类的位置，并持久化新顺序（"未分类"不参与）。</summary>
+    public async Task MoveGroupCardAsync(string? draggedGroupId, string? targetGroupId)
+    {
+        if (string.IsNullOrEmpty(draggedGroupId)
+            || string.IsNullOrEmpty(targetGroupId)
+            || string.Equals(draggedGroupId, targetGroupId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var fromIndex = -1;
+        var toIndex = -1;
+
+        for (var i = 0; i < GroupCards.Count; i++)
+        {
+            if (string.Equals(GroupCards[i].GroupId, draggedGroupId, StringComparison.Ordinal))
+            {
+                fromIndex = i;
+            }
+
+            if (string.Equals(GroupCards[i].GroupId, targetGroupId, StringComparison.Ordinal))
+            {
+                toIndex = i;
+            }
+        }
+
+        if (fromIndex < 0 || toIndex < 0)
+        {
+            return;
+        }
+
+        GroupCards.Move(fromIndex, toIndex);
+
+        await _metricService
+            .SaveGroupSortOrdersAsync(
+                GroupCards
+                    .Where(g => !string.IsNullOrEmpty(g.GroupId))
+                    .Select(g => g.GroupId!)
+                    .ToList())
+            .ConfigureAwait(true);
     }
 }

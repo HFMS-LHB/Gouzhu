@@ -1,3 +1,4 @@
+using HealthTracker.Services;
 using HealthTracker.ViewModels;
 
 namespace HealthTracker.Views;
@@ -11,6 +12,10 @@ public partial class DashboardPage : ContentPage
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
+
+        // 只给非滚动/非拖拽区域挂滑动切换，卡片区域保留滚动与拖拽排序
+        SwipeTabGestures.Attach(SummaryCard, _viewModel.SwipeLeftCommand, _viewModel.SwipeRightCommand);
+        SwipeTabGestures.Attach(MetricsHeader, _viewModel.SwipeLeftCommand, _viewModel.SwipeRightCommand);
     }
 
     protected override async void OnAppearing()
@@ -65,3 +70,4 @@ public partial class DashboardPage : ContentPage
         await _viewModel.MoveCardAsync(draggedId, target.Metric.Id);
     }
 }
+
