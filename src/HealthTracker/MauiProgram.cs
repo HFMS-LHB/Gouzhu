@@ -14,6 +14,8 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        MigrateLegacyWindowsData();
+
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             CrashLog.Write(e.ExceptionObject as Exception, "AppDomain.UnhandledException");
 
@@ -87,6 +89,72 @@ public static class MauiProgram
         initializer.InitializeAsync().GetAwaiter().GetResult();
 
         return app;
+    }
+
+    /// <summary>
+    /// Windows 端数据目录由发布者名决定：旧版清单里是模板默认的 "User Name"，
+    /// 已经生成了 %LOCALAPPDATA%\User Name\com.healthtracker.app；改成 Gouzhu 后
+    /// 首次启动把旧数据库/设置迁移到新目录，避免用户数据丢失。
+    /// </summary>
+    private static void MigrateLegacyWindowsData()
+    {
+#if WINDOWS
+        try
+        {
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var legacyRoot = Path.Combine(local, "User Name", "com.healthtracker.app");
+            var newRoot = Path.Combine(local, "Gouzhu", "com.healthtracker.app");
+
+            if (!Directory.Exists(legacyRoot))
+            {
+                return;
+            }
+
+            var newDb = Path.Combine(newRoot, "Data", "healthtracker.db3");
+
+            if (!File.Exists(newDb))
+            {
+                Directory.CreateDirectory(Path.Combine(newRoot, "Data"));
+
+                foreach (var name in new[] { "healthtracker.db3", "healthtracker.db3-wal", "healthtracker.db3-shm" })
+                {
+                    var source = Path.Combine(legacyRoot, "Data", name);
+
+                    if (File.Exists(source))
+                    {
+                        File.Copy(source, Path.Combine(newRoot, "Data", name), overwrite: false);
+                    }
+                }
+            }
+
+            Directory.CreateDirectory(Path.Combine(newRoot, "Settings"));
+
+            foreach (var name in new[] { "preferences.dat", "securestorage.dat" })
+            {
+                var source = Path.Combine(legacyRoot, "Settings", name);
+                var target = Path.Combine(newRoot, "Settings", name);
+
+                if (File.Exists(source) && !File.Exists(target))
+                {
+                    File.Copy(source, target, overwrite: false);
+                }
+            }
+
+            // 迁移完成后清掉旧的应用目录（同级的其他应用目录不动）
+            try
+            {
+                Directory.Delete(legacyRoot, recursive: true);
+            }
+            catch
+            {
+                // 删除失败不影响使用
+            }
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write(ex, "MigrateLegacyWindowsData");
+        }
+#endif
     }
 
     /// <summary>
