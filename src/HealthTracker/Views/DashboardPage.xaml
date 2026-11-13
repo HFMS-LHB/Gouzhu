@@ -163,16 +163,16 @@
 
             <CollectionView.EmptyView>
                 <VerticalStackLayout Spacing="14" Padding="24,60,24,24" HorizontalOptions="Center">
-                    <Label Text="还没有健康指标"
+                    <Label Text="还没有关注的指标"
                            FontSize="16"
                            FontAttributes="Bold"
                            HorizontalTextAlignment="Center" />
-                    <Label Text="添加血压、体重、尿蛋白等你关心的指标，开始记录健康数据。"
+                    <Label Text="在「指标管理」中把要跟踪的指标设为关注，它们就会显示在这里。"
                            Style="{StaticResource Caption}"
                            HorizontalTextAlignment="Center" />
-                    <Button Text="添加第一个指标"
+                    <Button Text="去关注指标"
                             WidthRequest="200"
-                            Command="{Binding AddMetricCommand}" />
+                            Command="{Binding OpenMetricsCommand}" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
         </CollectionView>

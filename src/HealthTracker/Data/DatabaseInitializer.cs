@@ -59,6 +59,8 @@ public class DatabaseInitializer : IDatabaseInitializer
                 .ConfigureAwait(false);
             await EnsureColumnAsync(connection, "HealthMetrics", "GroupId", "TEXT NULL", cancellationToken)
                 .ConfigureAwait(false);
+            await EnsureColumnAsync(connection, "HealthMetrics", "IsFollowed", "INTEGER NOT NULL DEFAULT 1", cancellationToken)
+                .ConfigureAwait(false);
             await EnsureMetricGroupsTableAsync(connection, cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -228,7 +230,7 @@ public class DatabaseInitializer : IDatabaseInitializer
             new()
             {
                 Name = "尿素氮", Unit = "mmol/L", Type = MetricType.SingleNumeric,
-                MinNormal = 3.2, MaxNormal = 7.1, ColorHex = "#2563EB", SortOrder = 3
+                MinNormal = 3.2, MaxNormal = 7.1, ColorHex = "#2563EB", SortOrder = 3, IsFollowed = false
             },
             new()
             {
@@ -266,42 +268,42 @@ public class DatabaseInitializer : IDatabaseInitializer
             new()
             {
                 Name = "血清白蛋白", Unit = "g/L", Type = MetricType.SingleNumeric,
-                MinNormal = 40, MaxNormal = 55, ColorHex = "#0891B2", SortOrder = 9
+                MinNormal = 40, MaxNormal = 55, ColorHex = "#0891B2", SortOrder = 9, IsFollowed = false
             },
             new()
             {
                 Name = "血红蛋白", Unit = "g/L", Type = MetricType.SingleNumeric,
-                MinNormal = 130, MaxNormal = 175, ColorHex = "#DC2626", SortOrder = 10
+                MinNormal = 130, MaxNormal = 175, ColorHex = "#DC2626", SortOrder = 10, IsFollowed = false
             },
             new()
             {
                 Name = "血钾", Unit = "mmol/L", Type = MetricType.SingleNumeric,
-                MinNormal = 3.5, MaxNormal = 5.3, ColorHex = "#EA580C", SortOrder = 11
+                MinNormal = 3.5, MaxNormal = 5.3, ColorHex = "#EA580C", SortOrder = 11, IsFollowed = false
             },
             new()
             {
                 Name = "血磷", Unit = "mmol/L", Type = MetricType.SingleNumeric,
-                MinNormal = 0.81, MaxNormal = 1.45, ColorHex = "#9333EA", SortOrder = 12
+                MinNormal = 0.81, MaxNormal = 1.45, ColorHex = "#9333EA", SortOrder = 12, IsFollowed = false
             },
             new()
             {
                 Name = "血钙", Unit = "mmol/L", Type = MetricType.SingleNumeric,
-                MinNormal = 2.11, MaxNormal = 2.52, ColorHex = "#0D9488", SortOrder = 13
+                MinNormal = 2.11, MaxNormal = 2.52, ColorHex = "#0D9488", SortOrder = 13, IsFollowed = false
             },
             new()
             {
                 Name = "二氧化碳结合力", Unit = "mmol/L", Type = MetricType.SingleNumeric,
-                MinNormal = 22, MaxNormal = 29, ColorHex = "#4F46E5", SortOrder = 14
+                MinNormal = 22, MaxNormal = 29, ColorHex = "#4F46E5", SortOrder = 14, IsFollowed = false
             },
             new()
             {
                 Name = "甲状旁腺激素", Unit = "pg/mL", Type = MetricType.SingleNumeric,
-                MinNormal = 15, MaxNormal = 65, ColorHex = "#0891B2", SortOrder = 15
+                MinNormal = 15, MaxNormal = 65, ColorHex = "#0891B2", SortOrder = 15, IsFollowed = false
             },
             new()
             {
                 Name = "24小时尿量", Unit = "mL", Type = MetricType.SingleNumeric,
-                MinNormal = 1000, MaxNormal = 2000, ColorHex = "#0284C7", SortOrder = 16
+                MinNormal = 1000, MaxNormal = 2000, ColorHex = "#0284C7", SortOrder = 16, IsFollowed = false
             },
             new()
             {
@@ -324,7 +326,7 @@ public class DatabaseInitializer : IDatabaseInitializer
             new()
             {
                 Name = "空腹血糖", Unit = "mmol/L", Type = MetricType.SingleNumeric,
-                MinNormal = 3.9, MaxNormal = 6.1, ColorHex = "#F59E0B", SortOrder = 19
+                MinNormal = 3.9, MaxNormal = 6.1, ColorHex = "#F59E0B", SortOrder = 19, IsFollowed = false
             }
         };
 
@@ -445,3 +447,4 @@ public class DatabaseInitializer : IDatabaseInitializer
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
+

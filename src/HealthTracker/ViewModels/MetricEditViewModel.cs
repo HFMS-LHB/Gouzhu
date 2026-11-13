@@ -98,6 +98,9 @@ public partial class MetricEditViewModel : ObservableObject
     private string _newGroupName = string.Empty;
 
     [ObservableProperty]
+    private bool _isFollowed = true;
+
+    [ObservableProperty]
     private string _pageTitle = "新建指标";
 
     [ObservableProperty]
@@ -200,6 +203,7 @@ public partial class MetricEditViewModel : ObservableObject
         Value2Label = metric.Value2Label ?? string.Empty;
         ApplyColor(metric.ColorHex);
         SelectGroupById(metric.GroupId);
+        IsFollowed = metric.IsFollowed;
 
         if (metric.Type == MetricType.Categorical && metric.Categories.Count > 0)
         {
@@ -446,6 +450,7 @@ public partial class MetricEditViewModel : ObservableObject
                 : null;
 
             metric.GroupId = SelectedGroupId;
+            metric.IsFollowed = IsFollowed;
 
             await _metricService.SaveMetricAsync(metric).ConfigureAwait(true);
             await _navigator.GoBackAsync().ConfigureAwait(true);

@@ -61,6 +61,8 @@ public static class MauiProgram
         builder.Services.AddTransient<MetricEditPage>();
         builder.Services.AddTransient<RecordEntryViewModel>();
         builder.Services.AddTransient<RecordEntryPage>();
+        builder.Services.AddTransient<GroupMetricsViewModel>();
+        builder.Services.AddTransient<MetricsGroupPage>();
 
         builder.Services.AddSingleton<AppShell>();
 

@@ -17,6 +17,8 @@ public interface INavigator
 
     Task GoToMetricsAsync();
 
+    Task GoToGroupMetricsAsync(string? groupId, string groupName);
+
     Task GoBackAsync();
 }
 
@@ -72,6 +74,17 @@ public class AppNavigator : INavigator
         {
             await Shell.Current.GoToAsync("//metrics").ConfigureAwait(true);
         }
+    }
+
+    public async Task GoToGroupMetricsAsync(string? groupId, string groupName)
+    {
+        var page = _services.GetRequiredService<MetricsGroupPage>();
+        if (page.BindingContext is GroupMetricsViewModel viewModel)
+        {
+            await viewModel.InitializeAsync(groupId, groupName).ConfigureAwait(true);
+        }
+
+        await PushAsync(page).ConfigureAwait(true);
     }
 
     public async Task GoBackAsync()

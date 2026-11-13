@@ -47,7 +47,7 @@ public partial class DashboardViewModel : ObservableObject
     private int _abnormalCount;
 
     [ObservableProperty]
-    private string _summaryText = "还没有健康指标，先添加一个吧";
+    private string _summaryText = "还没有关注的指标，去指标管理添加关注吧";
 
     /// <summary>页面每次显示时刷新数据。</summary>
     public async Task LoadAsync()
@@ -60,7 +60,8 @@ public partial class DashboardViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var metrics = await _metricService.GetMetricsAsync().ConfigureAwait(true);
+            // 健康管理页只展示用户"关注"的指标
+            var metrics = await _metricService.GetMetricsAsync(onlyFollowed: true).ConfigureAwait(true);
             var latestRecords = await _metricService.GetLatestRecordsAsync(metrics.Select(m => m.Id)).ConfigureAwait(true);
 
             Cards.Clear();
@@ -85,7 +86,7 @@ public partial class DashboardViewModel : ObservableObject
             AbnormalCount = abnormal;
             HasAttention = abnormal > 0;
             AttentionText = abnormal > 0 ? $"{abnormal} 项指标需关注" : "全部指标正常";
-            SummaryText = $"共 {metrics.Count} 项指标";
+            SummaryText = $"共 {metrics.Count} 项关注指标";
         }
         finally
         {

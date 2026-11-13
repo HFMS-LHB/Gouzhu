@@ -9,7 +9,9 @@ namespace HealthTracker.Services;
 /// </summary>
 public interface IHealthMetricService
 {
-    Task<IReadOnlyList<HealthMetric>> GetMetricsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<HealthMetric>> GetMetricsAsync(
+        bool onlyFollowed = false,
+        CancellationToken cancellationToken = default);
 
     Task<HealthMetric?> GetMetricAsync(string metricId, CancellationToken cancellationToken = default);
 
@@ -52,6 +54,9 @@ public interface IHealthMetricService
 
     /// <summary>保存仪表盘卡片顺序（传入按新顺序排列的指标 Id）。</summary>
     Task SaveSortOrdersAsync(IReadOnlyList<string> orderedMetricIds, CancellationToken cancellationToken = default);
+
+    /// <summary>设置指标是否在健康管理页展示（关注 / 取消关注）。</summary>
+    Task SetFollowedAsync(string metricId, bool isFollowed, CancellationToken cancellationToken = default);
 }
 
 public class HealthMetricService : IHealthMetricService
@@ -63,12 +68,20 @@ public class HealthMetricService : IHealthMetricService
         _dbFactory = dbFactory;
     }
 
-    public async Task<IReadOnlyList<HealthMetric>> GetMetricsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<HealthMetric>> GetMetricsAsync(
+        bool onlyFollowed = false,
+        CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
 
-        return await db.HealthMetrics
-            .AsNoTracking()
+        var query = db.HealthMetrics.AsNoTracking();
+
+        if (onlyFollowed)
+        {
+            query = query.Where(m => m.IsFollowed);
+        }
+
+        return await query
             .OrderBy(m => m.SortOrder)
             .ThenBy(m => m.Name)
             .ToListAsync(cancellationToken)
@@ -123,6 +136,7 @@ public class HealthMetricService : IHealthMetricService
             existing.Value2Label = metric.Value2Label;
             existing.CategoryOptions = metric.CategoryOptions;
             existing.GroupId = metric.GroupId;
+            existing.IsFollowed = metric.IsFollowed;
             existing.SortOrder = metric.SortOrder;
         }
 
@@ -394,6 +408,26 @@ public class HealthMetricService : IHealthMetricService
             }
         }
 
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task SetFollowedAsync(
+        string metricId,
+        bool isFollowed,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var metric = await db.HealthMetrics
+            .FirstOrDefaultAsync(m => m.Id == metricId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (metric is null)
+        {
+            return;
+        }
+
+        metric.IsFollowed = isFollowed;
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

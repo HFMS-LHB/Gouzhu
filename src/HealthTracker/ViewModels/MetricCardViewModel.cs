@@ -103,6 +103,12 @@ public sealed class MetricCardViewModel
     /// <summary>该指标已记录的条数（指标管理页展示用）。</summary>
     public int RecordCount { get; set; }
 
+    /// <summary>是否已在健康管理页展示（关注）。</summary>
+    public bool IsFollowed => Metric.IsFollowed;
+
+    /// <summary>关注状态徽标文本。</summary>
+    public string FollowBadge => IsFollowed ? "★ 已关注" : "☆ 关注";
+
     public string TypeName => Metric.Type switch
     {
         MetricType.SingleNumeric => "单数值",

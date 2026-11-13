@@ -51,6 +51,9 @@ public class HealthMetric
     /// <summary>所属分类（对应 <see cref="MetricGroup"/>，为空表示未分类）。</summary>
     public string? GroupId { get; set; }
 
+    /// <summary>是否在健康管理（仪表盘）页面展示，即用户"关注"的指标。</summary>
+    public bool IsFollowed { get; set; } = true;
+
     /// <summary>仪表盘中的排序序号（升序）。</summary>
     public int SortOrder { get; set; }
 

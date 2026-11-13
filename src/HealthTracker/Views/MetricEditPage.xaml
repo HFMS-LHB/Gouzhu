@@ -80,6 +80,14 @@
                         </Grid>
                     </VerticalStackLayout>
 
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <Switch IsToggled="{Binding IsFollowed}" VerticalOptions="Center" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="在健康管理页显示" Style="{StaticResource StrongText}" />
+                            <Label Text="关闭后只在指标管理中可见，不占用健康页卡片" Style="{StaticResource TinyCaption}" />
+                        </VerticalStackLayout>
+                    </Grid>
+
                     <VerticalStackLayout Spacing="8">
                         <Label Text="指标类型" Style="{StaticResource StrongText}" />
                         <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">

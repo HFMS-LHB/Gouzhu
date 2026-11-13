@@ -2,7 +2,6 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:HealthTracker.ViewModels"
-             xmlns:controls="clr-namespace:HealthTracker.Controls"
              x:Class="HealthTracker.Views.MetricsPage"
              x:DataType="vm:MetricsViewModel"
              x:Name="Root"
@@ -15,8 +14,8 @@
     <Grid RowDefinitions="Auto,*" Padding="16,10,16,0" RowSpacing="10">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
             <VerticalStackLayout Spacing="2">
-                <Label Text="全部指标" Style="{StaticResource SectionTitle}" />
-                <Label Text="按分类查看，点按卡片查看趋势" Style="{StaticResource Caption}" />
+                <Label Text="全部分类" Style="{StaticResource SectionTitle}" />
+                <Label Text="点开分类查看该分类下的指标" Style="{StaticResource Caption}" />
             </VerticalStackLayout>
             <Button Grid.Column="1"
                     Text="＋ 新建"
@@ -28,80 +27,84 @@
                     Command="{Binding AddCommand}" />
         </Grid>
 
-        <ScrollView Grid.Row="1">
-            <VerticalStackLayout Spacing="16" Padding="0,4,0,20">
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding GroupCards}"
+                        SelectionMode="None"
+                        BackgroundColor="Transparent"
+                        Margin="0,4,0,0">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical"
+                                 Span="2"
+                                 HorizontalItemSpacing="16"
+                                 VerticalItemSpacing="16" />
+            </CollectionView.ItemsLayout>
 
-                <VerticalStackLayout Spacing="12" Padding="8,40" IsVisible="{Binding IsEmpty}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:MetricGroupCardViewModel">
+                    <Border Style="{StaticResource CardBorder}" Padding="14" MinimumHeightRequest="118">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenGroupCommand}"
+                                                  CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+
+                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <!-- 文件夹图标 -->
+                                <Border WidthRequest="30"
+                                        HeightRequest="30"
+                                        Padding="0"
+                                        StrokeThickness="0"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark={StaticResource DarkPrimarySoft}}">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="9" />
+                                    </Border.StrokeShape>
+                                    <Path Data="M2.5 5.5 C2.5 4.7 3.1 4 4 4 H7.2 L9.2 6 H15.5 C16.4 6 17 6.7 17 7.5 V14.5 C17 15.4 16.4 16 15.5 16 H4 C3.1 16 2.5 15.4 2.5 14.5 Z"
+                                          Fill="{StaticResource Primary}"
+                                          Aspect="Uniform"
+                                          WidthRequest="16"
+                                          HeightRequest="16"
+                                          HorizontalOptions="Center"
+                                          VerticalOptions="Center" />
+                                </Border>
+
+                                <Label Grid.Column="1"
+                                       Text="{Binding Name}"
+                                       FontSize="14"
+                                       FontAttributes="Bold"
+                                       LineBreakMode="WordWrap"
+                                       MaxLines="2"
+                                       VerticalOptions="Center" />
+
+                                <Label Grid.Column="2"
+                                       Text="›"
+                                       FontSize="18"
+                                       WidthRequest="12"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextTertiary}, Dark={StaticResource DarkTextTertiary}}"
+                                       VerticalOptions="Center" />
+                            </Grid>
+
+                            <Label Grid.Row="1"
+                                   Text="{Binding CountText}"
+                                   FontSize="12"
+                                   TextColor="{StaticResource Primary}" />
+
+                            <Label Grid.Row="2"
+                                   Text="{Binding Preview}"
+                                   Style="{StaticResource TinyCaption}"
+                                   LineBreakMode="TailTruncation"
+                                   MaxLines="2"
+                                   VerticalOptions="Start" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Spacing="12" Padding="8,40">
                     <Label Text="还没有指标" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                     <Button Text="创建一个指标" WidthRequest="180" HorizontalOptions="Center" Command="{Binding AddCommand}" />
                 </VerticalStackLayout>
-
-                <VerticalStackLayout Spacing="18" BindableLayout.ItemsSource="{Binding Sections}">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="vm:MetricGroupSectionViewModel">
-                            <VerticalStackLayout Spacing="10">
-
-                                <!-- 分类标题 -->
-                                <Grid ColumnDefinitions="*,Auto" Padding="4,2,4,0">
-                                    <Label Text="{Binding Name}"
-                                           FontSize="15"
-                                           FontAttributes="Bold"
-                                           TextColor="{StaticResource Primary}" />
-                                    <Label Grid.Column="1"
-                                           Text="{Binding CountText}"
-                                           Style="{StaticResource Caption}"
-                                           VerticalOptions="Center" />
-                                </Grid>
-
-                                <!-- 分类下的指标卡片 -->
-                                <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Items}">
-                                    <BindableLayout.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:MetricCardViewModel">
-                                            <Border Style="{StaticResource CardBorder}" Padding="14">
-                                                <Border.GestureRecognizers>
-                                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}"
-                                                                          CommandParameter="{Binding .}" />
-                                                </Border.GestureRecognizers>
-
-                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                                    <controls:MetricTypeIcon MetricType="{Binding Metric.Type}"
-                                                                             AccentColor="{Binding AccentColor}"
-                                                                             VerticalOptions="Start" />
-
-                                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                                        <HorizontalStackLayout Spacing="8">
-                                                            <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" />
-                                                            <Border Style="{StaticResource TagBorder}">
-                                                                <Label Text="{Binding TypeName}" Style="{StaticResource TinyCaption}" />
-                                                            </Border>
-                                                        </HorizontalStackLayout>
-
-                                                        <Label Text="{Binding UnitDisplay, StringFormat='单位：{0}'}" Style="{StaticResource Caption}" />
-                                                        <Label Text="{Binding NormalRangeText, StringFormat='正常范围：{0}'}" Style="{StaticResource Caption}" />
-                                                        <Label Text="{Binding RecordCount, StringFormat='共 {0} 条记录'}" Style="{StaticResource TinyCaption}" />
-                                                    </VerticalStackLayout>
-
-                                                    <VerticalStackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center">
-                                                        <Button Text="编辑"
-                                                                Style="{StaticResource LinkButton}"
-                                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.EditCommand}"
-                                                                CommandParameter="{Binding .}" />
-                                                        <Button Text="删除"
-                                                                Style="{StaticResource LinkButton}"
-                                                                TextColor="{StaticResource Danger}"
-                                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteCommand}"
-                                                                CommandParameter="{Binding .}" />
-                                                    </VerticalStackLayout>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </BindableLayout.ItemTemplate>
-                                </VerticalStackLayout>
-                            </VerticalStackLayout>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
-            </VerticalStackLayout>
-        </ScrollView>
+            </CollectionView.EmptyView>
+        </CollectionView>
     </Grid>
 </ContentPage>

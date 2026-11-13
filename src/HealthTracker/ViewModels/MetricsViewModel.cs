@@ -5,45 +5,53 @@ using HealthTracker.Services;
 
 namespace HealthTracker.ViewModels;
 
-/// <summary>指标管理页里的一个分类分组（含组内指标）。</summary>
-public sealed class MetricGroupSectionViewModel
+/// <summary>指标管理首页里的一个分类卡片。</summary>
+public sealed class MetricGroupCardViewModel
 {
-    public MetricGroupSectionViewModel(string name, IEnumerable<MetricCardViewModel> items)
+    public MetricGroupCardViewModel(string? groupId, string name, IReadOnlyList<MetricCardViewModel> items)
     {
+        GroupId = groupId;
         Name = name;
-        Items = new ObservableCollection<MetricCardViewModel>(items);
+        Count = items.Count;
+
+        var preview = string.Join("、", items.Take(3).Select(i => i.Name));
+        Preview = items.Count > 3 ? $"{preview} …" : preview;
     }
+
+    /// <summary>分类 Id；null 表示"未分类"。</summary>
+    public string? GroupId { get; }
 
     public string Name { get; }
 
-    public ObservableCollection<MetricCardViewModel> Items { get; }
+    public int Count { get; }
 
-    public string CountText => $"{Items.Count} 项";
+    public string CountText => $"{Count} 项";
+
+    public string Preview { get; }
+
+    public bool IsUngrouped => string.IsNullOrEmpty(GroupId);
 }
 
 /// <summary>
-/// 指标管理：按分类分组列出全部指标，支持新建、编辑、删除。
+/// 指标管理首页：先展示分类卡片，点击后进入分类下的指标列表。
 /// </summary>
 public partial class MetricsViewModel : ObservableObject
 {
     private readonly IHealthMetricService _metricService;
     private readonly IMetricEvaluationService _evaluator;
     private readonly INavigator _navigator;
-    private readonly IDialogService _dialogService;
 
     public MetricsViewModel(
         IHealthMetricService metricService,
         IMetricEvaluationService evaluator,
-        INavigator navigator,
-        IDialogService dialogService)
+        INavigator navigator)
     {
         _metricService = metricService;
         _evaluator = evaluator;
         _navigator = navigator;
-        _dialogService = dialogService;
     }
 
-    public ObservableCollection<MetricGroupSectionViewModel> Sections { get; } = new();
+    public ObservableCollection<MetricGroupCardViewModel> GroupCards { get; } = new();
 
     [ObservableProperty]
     private bool _isBusy;
@@ -63,27 +71,12 @@ public partial class MetricsViewModel : ObservableObject
         {
             var groups = await _metricService.GetGroupsAsync().ConfigureAwait(true);
             var metrics = await _metricService.GetMetricsAsync().ConfigureAwait(true);
-            var latestRecords = await _metricService.GetLatestRecordsAsync(metrics.Select(m => m.Id)).ConfigureAwait(true);
-            var counts = await _metricService.GetRecordCountsAsync().ConfigureAwait(true);
 
-            var cards = new List<MetricCardViewModel>();
+            var cards = metrics
+                .Select(m => new MetricCardViewModel(m, null, Models.AbnormalityResult.Normal, _evaluator))
+                .ToList();
 
-            foreach (var metric in metrics)
-            {
-                latestRecords.TryGetValue(metric.Id, out var latest);
-                var abnormality = latest is null
-                    ? Models.AbnormalityResult.Normal
-                    : _evaluator.CheckAbnormal(latest, metric);
-
-                counts.TryGetValue(metric.Id, out var count);
-
-                cards.Add(new MetricCardViewModel(metric, latest, abnormality, _evaluator)
-                {
-                    RecordCount = count
-                });
-            }
-
-            Sections.Clear();
+            GroupCards.Clear();
 
             foreach (var group in groups)
             {
@@ -93,14 +86,14 @@ public partial class MetricsViewModel : ObservableObject
 
                 if (items.Count > 0)
                 {
-                    Sections.Add(new MetricGroupSectionViewModel(group.Name, items));
+                    GroupCards.Add(new MetricGroupCardViewModel(group.Id, group.Name, items));
                 }
             }
 
             var ungrouped = cards.Where(c => string.IsNullOrEmpty(c.Metric.GroupId)).ToList();
             if (ungrouped.Count > 0)
             {
-                Sections.Add(new MetricGroupSectionViewModel("未分类", ungrouped));
+                GroupCards.Add(new MetricGroupCardViewModel(null, "未分类", ungrouped));
             }
 
             IsEmpty = cards.Count == 0;
@@ -121,45 +114,13 @@ public partial class MetricsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task EditAsync(MetricCardViewModel? card)
+    private async Task OpenGroupAsync(MetricGroupCardViewModel? group)
     {
-        if (card is null)
+        if (group is null)
         {
             return;
         }
 
-        await _navigator.GoToMetricEditorAsync(card.Metric.Id).ConfigureAwait(true);
-    }
-
-    [RelayCommand]
-    private async Task OpenAsync(MetricCardViewModel? card)
-    {
-        if (card is null)
-        {
-            return;
-        }
-
-        await _navigator.GoToMetricDetailAsync(card.Metric.Id).ConfigureAwait(true);
-    }
-
-    [RelayCommand]
-    private async Task DeleteAsync(MetricCardViewModel? card)
-    {
-        if (card is null)
-        {
-            return;
-        }
-
-        var confirmed = await _dialogService
-            .ConfirmAsync("删除指标", $"确定删除「{card.Name}」及其所有记录吗？此操作不可恢复。", "删除", "取消")
-            .ConfigureAwait(true);
-
-        if (!confirmed)
-        {
-            return;
-        }
-
-        await _metricService.DeleteMetricAsync(card.Metric.Id).ConfigureAwait(true);
-        await LoadAsync().ConfigureAwait(true);
+        await _navigator.GoToGroupMetricsAsync(group.GroupId, group.Name).ConfigureAwait(true);
     }
 }
