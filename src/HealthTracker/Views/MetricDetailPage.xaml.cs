@@ -25,4 +25,15 @@ public partial class MetricDetailPage : ContentPage
             System.Diagnostics.Debug.WriteLine($"加载指标详情失败: {ex}");
         }
     }
+
+    /// <summary>纯视图行为：滚动到一定距离后显示"回到顶部"按钮。</summary>
+    private void OnDetailScrolled(object? sender, ScrolledEventArgs e)
+    {
+        BackToTopButton.IsVisible = e.ScrollY > 360;
+    }
+
+    private async void OnBackToTopClicked(object? sender, EventArgs e)
+    {
+        await DetailScroll.ScrollToAsync(0, 0, true);
+    }
 }

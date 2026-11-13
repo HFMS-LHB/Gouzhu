@@ -87,6 +87,11 @@
                     <Label Text="所有数据保存在本机 SQLite 数据库中，不会上传" Style="{StaticResource Caption}" />
 
                     <Button Text="载入示例数据" Command="{Binding ResetDemoDataCommand}" Style="{StaticResource SecondaryButton}" />
+                    <Button Text="载入默认指标（不含历史数据）"
+                            Command="{Binding LoadDefaultMetricsCommand}"
+                            Style="{StaticResource SecondaryButton}" />
+                    <Label Text="默认指标包含血肌酐、尿素氮、尿酸、肾小球滤过率、24 小时尿蛋白定量、尿蛋白/肌酐、血钾、血磷、血钙等肾脏病随访常用项目"
+                           Style="{StaticResource TinyCaption}" />
                     <Button Text="清空全部数据" Command="{Binding ClearAllDataCommand}" Style="{StaticResource DangerButton}" />
 
                     <Label Text="{Binding StatusMessage}" Style="{StaticResource Caption}" />

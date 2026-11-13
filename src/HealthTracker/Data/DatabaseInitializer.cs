@@ -90,142 +90,153 @@ public class DatabaseInitializer : IDatabaseInitializer
     }
 
     /// <summary>
-    /// 示例指标与记录（与需求文档参考图一致的一组常见指标）。
+    /// 默认指标集合（肾脏病随访常用），不含任何历史记录。
+    /// 设置页"载入默认指标"与首次运行的示例数据共用这份定义。
+    /// </summary>
+    public static List<HealthMetric> CreateDefaultMetrics()
+    {
+        var metrics = new List<HealthMetric>
+        {
+            new()
+            {
+                Name = "体重", Unit = "kg", Type = MetricType.SingleNumeric,
+                MinNormal = 45, MaxNormal = 60, ColorHex = "#6C4FC4", SortOrder = 0
+            },
+            new()
+            {
+                Name = "血压", Unit = "mmHg", Type = MetricType.DualNumeric,
+                MinNormal = 90, MaxNormal = 120, MinNormal2 = 60, MaxNormal2 = 80,
+                Value1Label = "收缩压", Value2Label = "舒张压", ColorHex = "#6C4FC4", SortOrder = 1
+            },
+            new()
+            {
+                Name = "血肌酐", Unit = "μmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 41, MaxNormal = 111, ColorHex = "#3D7EFF", SortOrder = 2
+            },
+            new()
+            {
+                Name = "尿素氮", Unit = "mmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 3.2, MaxNormal = 7.1, ColorHex = "#2563EB", SortOrder = 3
+            },
+            new()
+            {
+                Name = "尿酸", Unit = "μmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 155, MaxNormal = 428, ColorHex = "#7C3AED", SortOrder = 4
+            },
+            new()
+            {
+                Name = "肾小球滤过率", Unit = "ml/min/1.73m²", Type = MetricType.SingleNumeric,
+                MinNormal = 90, MaxNormal = 130, ColorHex = "#0F9D86", SortOrder = 5
+            },
+            new()
+            {
+                Name = "24小时尿蛋白定量", Unit = "mg/24h", Type = MetricType.SingleNumeric,
+                MinNormal = 0, MaxNormal = 150, ColorHex = "#C2410C", SortOrder = 6
+            },
+            new()
+            {
+                Name = "尿蛋白/肌酐", Unit = "mg/g", Type = MetricType.SingleNumeric,
+                MinNormal = 0, MaxNormal = 300, ColorHex = "#B45309", SortOrder = 7
+            },
+            new()
+            {
+                Name = "尿蛋白定性", Unit = string.Empty, Type = MetricType.Categorical,
+                ColorHex = "#DB2777", SortOrder = 8,
+                CategoryOptions = MetricCategorySerializer.Serialize(
+                    MetricCategorySerializer.ParseLabels("-,±,N+", 4)
+                        .Select(c => new MetricCategory
+                        {
+                            Label = c.Label,
+                            Level = c.Level,
+                            IsAbnormal = c.Level >= 1
+                        }))
+            },
+            new()
+            {
+                Name = "血清白蛋白", Unit = "g/L", Type = MetricType.SingleNumeric,
+                MinNormal = 40, MaxNormal = 55, ColorHex = "#0891B2", SortOrder = 9
+            },
+            new()
+            {
+                Name = "血红蛋白", Unit = "g/L", Type = MetricType.SingleNumeric,
+                MinNormal = 130, MaxNormal = 175, ColorHex = "#DC2626", SortOrder = 10
+            },
+            new()
+            {
+                Name = "血钾", Unit = "mmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 3.5, MaxNormal = 5.3, ColorHex = "#EA580C", SortOrder = 11
+            },
+            new()
+            {
+                Name = "血磷", Unit = "mmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 0.81, MaxNormal = 1.45, ColorHex = "#9333EA", SortOrder = 12
+            },
+            new()
+            {
+                Name = "血钙", Unit = "mmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 2.11, MaxNormal = 2.52, ColorHex = "#0D9488", SortOrder = 13
+            },
+            new()
+            {
+                Name = "二氧化碳结合力", Unit = "mmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 22, MaxNormal = 29, ColorHex = "#4F46E5", SortOrder = 14
+            },
+            new()
+            {
+                Name = "甲状旁腺激素", Unit = "pg/mL", Type = MetricType.SingleNumeric,
+                MinNormal = 15, MaxNormal = 65, ColorHex = "#0891B2", SortOrder = 15
+            },
+            new()
+            {
+                Name = "24小时尿量", Unit = "mL", Type = MetricType.SingleNumeric,
+                MinNormal = 1000, MaxNormal = 2000, ColorHex = "#0284C7", SortOrder = 16
+            },
+            new()
+            {
+                Name = "大便隐血", Unit = string.Empty, Type = MetricType.Categorical,
+                ColorHex = "#B91C1C", SortOrder = 17,
+                CategoryOptions = MetricCategorySerializer.Serialize(
+                    MetricCategorySerializer.ParseLabels("阴性,弱阳性,阳性")
+                        .Select(c => new MetricCategory
+                        {
+                            Label = c.Label,
+                            Level = c.Level,
+                            IsAbnormal = c.Level >= 1
+                        }))
+            },
+            new()
+            {
+                Name = "乙肝表面抗原", Unit = string.Empty, Type = MetricType.Boolean,
+                ColorHex = "#0EA5E9", SortOrder = 18
+            },
+            new()
+            {
+                Name = "空腹血糖", Unit = "mmol/L", Type = MetricType.SingleNumeric,
+                MinNormal = 3.9, MaxNormal = 6.1, ColorHex = "#F59E0B", SortOrder = 19
+            }
+        };
+
+        return metrics;
+    }
+
+    /// <summary>
+    /// 示例数据：默认指标 + 一组最近三周的历史记录（便于直接看到图表与预警）。
     /// </summary>
     public static async Task SeedDemoDataAsync(HealthDbContext db, CancellationToken cancellationToken = default)
     {
-        var now = DateTime.Now;
-        var today = now.Date;
+        var today = DateTime.Today;
 
-        var weight = new HealthMetric
-        {
-            Name = "体重",
-            Unit = "kg",
-            Type = MetricType.SingleNumeric,
-            MinNormal = 45,
-            MaxNormal = 60,
-            ColorHex = "#6C4FC4",
-            SortOrder = 0
-        };
-
-        var bloodPressure = new HealthMetric
-        {
-            Name = "血压",
-            Unit = "mmHg",
-            Type = MetricType.DualNumeric,
-            MinNormal = 90,
-            MaxNormal = 120,
-            MinNormal2 = 60,
-            MaxNormal2 = 80,
-            Value1Label = "收缩压",
-            Value2Label = "舒张压",
-            ColorHex = "#6C4FC4",
-            SortOrder = 1
-        };
-
-        var creatinine = new HealthMetric
-        {
-            Name = "血肌酐",
-            Unit = "μmol/L",
-            Type = MetricType.SingleNumeric,
-            MinNormal = 41,
-            MaxNormal = 111,
-            ColorHex = "#3D7EFF",
-            SortOrder = 2
-        };
-
-        var protein24H = new HealthMetric
-        {
-            Name = "24小时尿蛋白定量",
-            Unit = "mg/24h",
-            Type = MetricType.SingleNumeric,
-            MinNormal = 0,
-            MaxNormal = 150,
-            ColorHex = "#C2410C",
-            SortOrder = 3
-        };
-
-        var egfr = new HealthMetric
-        {
-            Name = "肾小球滤过率",
-            Unit = "ml/min/1.73m²",
-            Type = MetricType.SingleNumeric,
-            MinNormal = 90,
-            MaxNormal = 130,
-            ColorHex = "#0F9D86",
-            SortOrder = 4
-        };
-
-        var proteinCreatinineRatio = new HealthMetric
-        {
-            Name = "尿蛋白/肌酐",
-            Unit = "mg/g",
-            Type = MetricType.SingleNumeric,
-            MinNormal = 0,
-            MaxNormal = 300,
-            ColorHex = "#B45309",
-            SortOrder = 5
-        };
-
-        var uricAcid = new HealthMetric
-        {
-            Name = "尿酸",
-            Unit = "μmol/L",
-            Type = MetricType.SingleNumeric,
-            MinNormal = 155,
-            MaxNormal = 428,
-            ColorHex = "#7C3AED",
-            SortOrder = 6
-        };
-
-        // 定性 / 多分类：尿蛋白 -、±、1+、2+、3+、4+（± 及以上视为异常）
-        var urineProtein = new HealthMetric
-        {
-            Name = "尿蛋白定性",
-            Unit = string.Empty,
-            Type = MetricType.Categorical,
-            ColorHex = "#DB2777",
-            SortOrder = 7,
-            CategoryOptions = MetricCategorySerializer.Serialize(
-                MetricCategorySerializer.ParseLabels("-,±,1+,2+,3+,4+")
-                    .Select(c => new MetricCategory { Label = c.Label, Level = c.Level, IsAbnormal = c.Level >= 1 }))
-        };
-
-        // 定性：大便隐血 阴性 / 弱阳性 / 阳性（阳性档位视为异常）
-        var occultBlood = new HealthMetric
-        {
-            Name = "大便隐血",
-            Unit = string.Empty,
-            Type = MetricType.Categorical,
-            ColorHex = "#B91C1C",
-            SortOrder = 8,
-            CategoryOptions = MetricCategorySerializer.Serialize(
-                MetricCategorySerializer.ParseLabels("阴性,弱阳性,阳性")
-                    .Select(c => new MetricCategory { Label = c.Label, Level = c.Level, IsAbnormal = c.Level >= 1 }))
-        };
-
-        // 阴阳性：乙肝表面抗原
-        var hbsAg = new HealthMetric
-        {
-            Name = "乙肝表面抗原",
-            Unit = string.Empty,
-            Type = MetricType.Boolean,
-            ColorHex = "#0EA5E9",
-            SortOrder = 9
-        };
-
-        var metrics = new[]
-        {
-            weight, bloodPressure, creatinine, protein24H, egfr, proteinCreatinineRatio,
-            uricAcid, urineProtein, occultBlood, hbsAg
-        };
-
+        var metrics = CreateDefaultMetrics();
         db.HealthMetrics.AddRange(metrics);
+
+        var byName = metrics.ToDictionary(m => m.Name);
+
+        HealthMetric M(string name) => byName[name];
 
         var records = new List<MetricRecord>();
 
         void Add(
-            HealthMetric metric,
+            string metricName,
             DateTime time,
             double? v1 = null,
             double? v2 = null,
@@ -234,7 +245,7 @@ public class DatabaseInitializer : IDatabaseInitializer
             string? note = null)
             => records.Add(new MetricRecord
             {
-                MetricId = metric.Id,
+                MetricId = M(metricName).Id,
                 RecordTime = time,
                 Value1 = v1,
                 Value2 = v2,
@@ -250,7 +261,7 @@ public class DatabaseInitializer : IDatabaseInitializer
         };
         foreach (var (daysAgo, value) in weightValues)
         {
-            Add(weight, today.AddDays(-daysAgo).AddHours(7).AddMinutes(12), value);
+            Add("体重", today.AddDays(-daysAgo).AddHours(7).AddMinutes(12), value);
         }
 
         // 血压：与参考图一致的舒张压/收缩压走势
@@ -261,54 +272,54 @@ public class DatabaseInitializer : IDatabaseInitializer
         };
         foreach (var (daysAgo, systolic, diastolic) in pressureValues)
         {
-            Add(bloodPressure, today.AddDays(-daysAgo).AddHours(6).AddMinutes(14), systolic, diastolic);
+            Add("血压", today.AddDays(-daysAgo).AddHours(6).AddMinutes(14), systolic, diastolic);
         }
 
         // 血肌酐
         foreach (var (daysAgo, value) in new (int, double)[] { (0, 68.1), (7, 71.4), (14, 69.8), (21, 73.2) })
         {
-            Add(creatinine, today.AddDays(-daysAgo).AddHours(8), value);
+            Add("血肌酐", today.AddDays(-daysAgo).AddHours(8), value);
         }
 
         // 24 小时尿蛋白定量（最近一次超标，演示 ↑ 预警）
         foreach (var (daysAgo, value) in new (int, double)[] { (0, 960), (6, 742), (13, 885), (18, 631) })
         {
-            Add(protein24H, today.AddDays(-daysAgo).AddHours(9), value);
+            Add("24小时尿蛋白定量", today.AddDays(-daysAgo).AddHours(9), value);
         }
 
         // 肾小球滤过率
         foreach (var (daysAgo, value) in new (int, double)[] { (0, 126.41), (8, 121.8), (15, 129.2) })
         {
-            Add(egfr, today.AddDays(-daysAgo).AddHours(8).AddMinutes(30), value);
+            Add("肾小球滤过率", today.AddDays(-daysAgo).AddHours(8).AddMinutes(30), value);
         }
 
         // 尿蛋白/肌酐（最近一次超标）
         foreach (var (daysAgo, value) in new (int, double)[] { (0, 936.77), (9, 812.4), (16, 905.1) })
         {
-            Add(proteinCreatinineRatio, today.AddDays(-daysAgo).AddHours(9).AddMinutes(10), value);
+            Add("尿蛋白/肌酐", today.AddDays(-daysAgo).AddHours(9).AddMinutes(10), value);
         }
 
         // 尿酸
         foreach (var (daysAgo, value) in new (int, double)[] { (0, 314.2), (11, 336.7), (19, 302.5) })
         {
-            Add(uricAcid, today.AddDays(-daysAgo).AddHours(8).AddMinutes(45), value);
+            Add("尿酸", today.AddDays(-daysAgo).AddHours(8).AddMinutes(45), value);
         }
 
         // 尿蛋白定性（-、±、1+、2+ …）
-        Add(urineProtein, today.AddDays(-1).AddHours(9), category: "1+", note: "晨尿");
-        Add(urineProtein, today.AddDays(-5).AddHours(9), category: "±");
-        Add(urineProtein, today.AddDays(-9).AddHours(9), category: "2+", note: "感冒期间");
-        Add(urineProtein, today.AddDays(-13).AddHours(9), category: "-", note: "晨尿");
-        Add(urineProtein, today.AddDays(-18).AddHours(9), category: "1+");
+        Add("尿蛋白定性", today.AddDays(-1).AddHours(9), category: "1+", note: "晨尿");
+        Add("尿蛋白定性", today.AddDays(-5).AddHours(9), category: "±");
+        Add("尿蛋白定性", today.AddDays(-9).AddHours(9), category: "2+", note: "感冒期间");
+        Add("尿蛋白定性", today.AddDays(-13).AddHours(9), category: "-", note: "晨尿");
+        Add("尿蛋白定性", today.AddDays(-18).AddHours(9), category: "1+");
 
         // 大便隐血
-        Add(occultBlood, today.AddDays(-2).AddHours(10), category: "阴性");
-        Add(occultBlood, today.AddDays(-8).AddHours(10), category: "弱阳性");
-        Add(occultBlood, today.AddDays(-15).AddHours(10), category: "阴性");
+        Add("大便隐血", today.AddDays(-2).AddHours(10), category: "阴性");
+        Add("大便隐血", today.AddDays(-8).AddHours(10), category: "弱阳性");
+        Add("大便隐血", today.AddDays(-15).AddHours(10), category: "阴性");
 
         // 乙肝表面抗原
-        Add(hbsAg, today.AddDays(-3).AddHours(8).AddMinutes(20), positive: false, note: "阴性为正常");
-        Add(hbsAg, today.AddDays(-30).AddHours(8), positive: false);
+        Add("乙肝表面抗原", today.AddDays(-3).AddHours(8).AddMinutes(20), positive: false, note: "阴性为正常");
+        Add("乙肝表面抗原", today.AddDays(-30).AddHours(8), positive: false);
 
         db.MetricRecords.AddRange(records);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

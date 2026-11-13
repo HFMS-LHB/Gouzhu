@@ -97,6 +97,37 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task LoadDefaultMetricsAsync()
+    {
+        var confirmed = await _dialogService
+            .ConfirmAsync(
+                "载入默认指标",
+                "将添加一组常见的肾脏病随访指标（不含历史数据），已存在的同名指标会自动跳过。是否继续？",
+                "继续",
+                "取消")
+            .ConfigureAwait(true);
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var added = await _metricService.AddDefaultMetricsAsync().ConfigureAwait(true);
+
+            StatusMessage = added > 0
+                ? $"已添加 {added} 项默认指标"
+                : "默认指标已存在，无需重复添加";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
     private async Task ClearAllDataAsync()
     {
         var confirmed = await _dialogService

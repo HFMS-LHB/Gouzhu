@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace HealthTracker.Models;
 
@@ -24,6 +25,17 @@ public sealed class MetricCategory
 /// </summary>
 public static class MetricCategorySerializer
 {
+    /// <summary>档位文本里表示"1+、2+、3+…"的占位符，输入 N+ 会自动展开到指定上限。</summary>
+    public const string PlusToken = "N+";
+
+    /// <summary>N+ 默认展开到 4+（尿蛋白定性常见最高档位）。</summary>
+    public const int DefaultMaxPlusLevel = 4;
+
+    private static readonly Regex PlusTokenPattern = new(@"^[NnＮ]\s*[+＋]$", RegexOptions.Compiled);
+
+    private static readonly Regex PlusTokenInTextPattern =
+        new(@"(^|[,，、/|])\s*[NnＮ]\s*[+＋]\s*($|[,，、/|])", RegexOptions.Compiled);
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -52,24 +64,47 @@ public static class MetricCategorySerializer
 
     /// <summary>
     /// 解析用户输入的档位文本（支持中英文逗号、顿号、斜杠分隔），例如 "阴性,弱阳性,阳性"。
+    /// 文本中的 N+ 会自动展开成 1+、2+ … 直到 <paramref name="maxPlusLevel"/>。
     /// 档位序号按输入顺序从 0 递增。
     /// </summary>
-    public static List<MetricCategory> ParseLabels(string? text)
+    public static List<MetricCategory> ParseLabels(string? text, int maxPlusLevel = DefaultMaxPlusLevel)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
             return new List<MetricCategory>();
         }
 
-        var labels = text
-            .Split(new[] { ',', '，', '、', '/', '|' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        var maxPlus = Math.Clamp(maxPlusLevel, 1, 10);
+
+        var tokens = text
+            .Split(new[] { ',', '，', '、', '/', '|' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var labels = new List<string>();
+
+        foreach (var token in tokens)
+        {
+            if (PlusTokenPattern.IsMatch(token))
+            {
+                for (var level = 1; level <= maxPlus; level++)
+                {
+                    labels.Add($"{level}+");
+                }
+
+                continue;
+            }
+
+            labels.Add(token);
+        }
 
         return labels
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select((label, index) => new MetricCategory { Label = label, Level = index })
             .ToList();
     }
+
+    /// <summary>档位文本中是否使用了 N+ 占位符。</summary>
+    public static bool ContainsPlusToken(string? text) =>
+        !string.IsNullOrWhiteSpace(text) && PlusTokenInTextPattern.IsMatch(text);
 
     private static List<MetricCategory> Normalize(IEnumerable<MetricCategory> categories) =>
         categories

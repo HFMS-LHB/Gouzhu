@@ -29,7 +29,12 @@
                 </LinearGradientBrush>
             </Border.Background>
             <Border.Shadow>
-                <Shadow Brush="#6C4FC4" Offset="0,8" Radius="20" Opacity="0.30" />
+                <!-- Android 的阴影不支持圆角裁剪，只在 WinUI 使用 -->
+                <OnPlatform x:TypeArguments="Shadow">
+                    <On Platform="WinUI">
+                        <Shadow Brush="#6C4FC4" Offset="0,8" Radius="20" Opacity="0.30" />
+                    </On>
+                </OnPlatform>
             </Border.Shadow>
 
             <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="6">

@@ -103,6 +103,12 @@ public partial class MetricEditViewModel : ObservableObject
     private string _categoriesText = "阴性,弱阳性,阳性";
 
     [ObservableProperty]
+    private bool _isNPlusUsed;
+
+    [ObservableProperty]
+    private string _maxPlusLevelText = MetricCategorySerializer.DefaultMaxPlusLevel.ToString();
+
+    [ObservableProperty]
     private string _minNormalText = string.Empty;
 
     [ObservableProperty]
@@ -190,12 +196,30 @@ public partial class MetricEditViewModel : ObservableObject
         }
     }
 
-    partial void OnCategoriesTextChanged(string value) => RebuildCategoryEditors();
+    partial void OnCategoriesTextChanged(string value)
+    {
+        IsNPlusUsed = MetricCategorySerializer.ContainsPlusToken(value);
+        RebuildCategoryEditors();
+    }
+
+    partial void OnMaxPlusLevelTextChanged(string value)
+    {
+        if (IsCategoricalType)
+        {
+            RebuildCategoryEditors();
+        }
+    }
+
+    /// <summary>N+ 展开上限（1~10，非法时回退到默认 4）。</summary>
+    private int GetMaxPlusLevel() =>
+        int.TryParse(MaxPlusLevelText.Trim(), out var value) && value is >= 1 and <= 10
+            ? value
+            : MetricCategorySerializer.DefaultMaxPlusLevel;
 
     /// <summary>根据档位文本重建编辑项（保留已有的异常标记）。</summary>
     private void RebuildCategoryEditors(IReadOnlyList<MetricCategory>? source = null)
     {
-        var parsed = MetricCategorySerializer.ParseLabels(CategoriesText);
+        var parsed = MetricCategorySerializer.ParseLabels(CategoriesText, GetMaxPlusLevel());
 
         CategoryEditors.Clear();
 
@@ -211,6 +235,19 @@ public partial class MetricEditViewModel : ObservableObject
                 IsAbnormal = abnormal
             });
         }
+    }
+
+    /// <summary>常用档位模板（尿蛋白用 N+ 占位，自动展开到 1+…N+）。</summary>
+    [RelayCommand]
+    private void ApplyCategoryTemplate(string? template)
+    {
+        CategoriesText = template switch
+        {
+            "urine" => "-,±,N+",
+            "three" => "阴性,弱阳性,阳性",
+            "two" => "阴性,阳性",
+            _ => CategoriesText
+        };
     }
 
     [RelayCommand]
@@ -345,6 +382,12 @@ public partial class MetricEditViewModel : ObservableObject
 
         if (IsCategoricalType)
         {
+            if (IsNPlusUsed
+                && !(int.TryParse(MaxPlusLevelText.Trim(), out var maxPlus) && maxPlus is >= 1 and <= 10))
+            {
+                return "N+ 展开上限需为 1~10 的整数";
+            }
+
             if (CategoryEditors.Count == 0)
             {
                 return "请至少填写一个档位，例如：阴性,弱阳性,阳性";

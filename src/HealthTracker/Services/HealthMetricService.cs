@@ -38,6 +38,11 @@ public interface IHealthMetricService
     Task ClearAllDataAsync(CancellationToken cancellationToken = default);
 
     Task ResetDemoDataAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 载入默认指标（不含历史数据）：跳过已存在的同名指标，返回新增数量。
+    /// </summary>
+    Task<int> AddDefaultMetricsAsync(CancellationToken cancellationToken = default);
 }
 
 public class HealthMetricService : IHealthMetricService
@@ -263,5 +268,40 @@ public class HealthMetricService : IHealthMetricService
 
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await DatabaseInitializer.SeedDemoDataAsync(db, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<int> AddDefaultMetricsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        var existingNames = await db.HealthMetrics
+            .AsNoTracking()
+            .Select(m => m.Name)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var candidates = DatabaseInitializer.CreateDefaultMetrics()
+            .Where(m => !existingNames.Contains(m.Name, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        // 排到现有指标之后，保持仪表盘顺序稳定
+        var maxOrder = await db.HealthMetrics.AnyAsync(cancellationToken).ConfigureAwait(false)
+            ? await db.HealthMetrics.MaxAsync(m => m.SortOrder, cancellationToken).ConfigureAwait(false)
+            : -1;
+
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            candidates[i].SortOrder = maxOrder + 1 + i;
+        }
+
+        db.HealthMetrics.AddRange(candidates);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return candidates.Count;
     }
 }

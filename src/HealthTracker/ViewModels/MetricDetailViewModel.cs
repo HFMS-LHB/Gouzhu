@@ -29,6 +29,22 @@ public partial class MetricDetailViewModel : ObservableObject
     private HealthMetric? _metric;
     private string _metricId = string.Empty;
     private bool _chartBuilt;
+    private IReadOnlyList<MetricRecord> _timelineRecords = Array.Empty<MetricRecord>();
+
+    /// <summary>折叠状态下默认展示的记录条数。</summary>
+    private const int CollapsedRecordLimit = 6;
+
+    [ObservableProperty]
+    private bool _isHistoryExpanded;
+
+    [ObservableProperty]
+    private string _historyToggleText = "展开全部";
+
+    [ObservableProperty]
+    private bool _showHistoryToggle;
+
+    [ObservableProperty]
+    private bool _canCollapseAtBottom;
 
     public MetricDetailViewModel(
         IHealthMetricService metricService,
@@ -178,6 +194,7 @@ public partial class MetricDetailViewModel : ObservableObject
         }
 
         _metric = metric;
+        IsHistoryExpanded = false;
         ApplyMetricDisplay(metric);
 
         FromDate = DateTime.Today.AddDays(-90);
@@ -512,11 +529,32 @@ public partial class MetricDetailViewModel : ObservableObject
 
     private void UpdateTimeline(HealthMetric metric, IReadOnlyList<MetricRecord> records)
     {
+        _timelineRecords = records;
+
+        RebuildTimelineGroups(metric);
+
+        HasRecords = records.Count > 0;
+        IsEmptyRecords = records.Count == 0;
+        RecordCountText = $"共 {records.Count} 条记录";
+        ShowHistoryToggle = records.Count > CollapsedRecordLimit;
+
+        UpdateHistoryToggleText();
+    }
+
+    private void RebuildTimelineGroups(HealthMetric metric)
+    {
         RecordGroups.Clear();
 
-        foreach (var group in records
-                     .OrderByDescending(r => r.RecordTime)
-                     .GroupBy(r => r.RecordTime.Date))
+        var ordered = _timelineRecords
+            .OrderByDescending(r => r.RecordTime)
+            .ToList();
+
+        if (!IsHistoryExpanded)
+        {
+            ordered = ordered.Take(CollapsedRecordLimit).ToList();
+        }
+
+        foreach (var group in ordered.GroupBy(r => r.RecordTime.Date))
         {
             var items = group
                 .OrderByDescending(r => r.RecordTime)
@@ -524,10 +562,28 @@ public partial class MetricDetailViewModel : ObservableObject
 
             RecordGroups.Add(new RecordDayGroupViewModel(group.Key, items));
         }
+    }
 
-        HasRecords = records.Count > 0;
-        IsEmptyRecords = records.Count == 0;
-        RecordCountText = $"共 {records.Count} 条记录";
+    private void UpdateHistoryToggleText()
+    {
+        HistoryToggleText = IsHistoryExpanded
+            ? "收起"
+            : $"展开全部（{_timelineRecords.Count} 条）";
+
+        CanCollapseAtBottom = IsHistoryExpanded && ShowHistoryToggle;
+    }
+
+    [RelayCommand]
+    private void ToggleHistory()
+    {
+        if (_metric is null)
+        {
+            return;
+        }
+
+        IsHistoryExpanded = !IsHistoryExpanded;
+        RebuildTimelineGroups(_metric);
+        UpdateHistoryToggleText();
     }
 
     [RelayCommand]

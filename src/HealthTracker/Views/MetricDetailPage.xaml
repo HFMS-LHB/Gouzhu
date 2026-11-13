@@ -15,7 +15,7 @@
 
     <Grid RowDefinitions="*,Auto">
 
-        <ScrollView Grid.Row="0">
+        <ScrollView Grid.Row="0" x:Name="DetailScroll" Scrolled="OnDetailScrolled">
             <VerticalStackLayout Padding="16,10,16,16" Spacing="12">
 
                 <!-- 最新一次数据 -->
@@ -149,12 +149,24 @@
                 </Border>
 
                 <!-- 历史记录标题 -->
-                <Grid ColumnDefinitions="*,Auto" Padding="4,8,4,0">
-                    <Label Text="历史记录" Style="{StaticResource SectionTitle}" />
-                    <Label Grid.Column="1"
-                           Text="{Binding RecordCountText}"
-                           Style="{StaticResource Caption}"
-                           VerticalOptions="Center" />
+                <Grid ColumnDefinitions="*,Auto" Padding="4,8,4,0" ColumnSpacing="10">
+                    <Label Text="历史记录" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                    <HorizontalStackLayout Grid.Column="1" Spacing="10" VerticalOptions="Center">
+                        <Label Text="{Binding RecordCountText}"
+                               Style="{StaticResource Caption}"
+                               VerticalOptions="Center" />
+                        <Border BackgroundColor="Transparent"
+                                Padding="4,2"
+                                IsVisible="{Binding ShowHistoryToggle}">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ToggleHistoryCommand}" />
+                            </Border.GestureRecognizers>
+                            <Label Text="{Binding HistoryToggleText}"
+                                   FontSize="13"
+                                   TextColor="{StaticResource Primary}"
+                                   VerticalOptions="Center" />
+                        </Border>
+                    </HorizontalStackLayout>
                 </Grid>
 
                 <!-- 空状态 -->
@@ -231,8 +243,36 @@
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </VerticalStackLayout>
+
+                <!-- 展开状态下，列表底部也可以直接收起 -->
+                <Border BackgroundColor="Transparent"
+                        Padding="0,10,0,0"
+                        IsVisible="{Binding CanCollapseAtBottom}">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ToggleHistoryCommand}" />
+                    </Border.GestureRecognizers>
+                    <Label Text="收起历史记录"
+                           FontSize="13"
+                           TextColor="{StaticResource Primary}"
+                           HorizontalTextAlignment="Center" />
+                </Border>
             </VerticalStackLayout>
         </ScrollView>
+
+        <!-- 向下滚动后出现"回到顶部"按钮，避免长列表要滚很久才能回到顶部 -->
+        <Button x:Name="BackToTopButton"
+                Grid.Row="0"
+                Text="↑"
+                FontSize="18"
+                CornerRadius="22"
+                WidthRequest="44"
+                HeightRequest="44"
+                Padding="0"
+                HorizontalOptions="End"
+                VerticalOptions="End"
+                Margin="0,0,16,16"
+                IsVisible="False"
+                Clicked="OnBackToTopClicked" />
 
         <!-- 底部固定记录按钮 -->
         <Border Grid.Row="1"

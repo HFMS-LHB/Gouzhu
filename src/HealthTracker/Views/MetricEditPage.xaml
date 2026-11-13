@@ -213,6 +213,39 @@
                         <Entry Text="{Binding CategoriesText}" Placeholder="阴性,弱阳性,阳性" MaxLength="120" />
                     </Border>
 
+                    <!-- 常用模板 -->
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Start">
+                        <Border Style="{StaticResource TagBorder}" Margin="0,0,8,6">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ApplyCategoryTemplateCommand}" CommandParameter="urine" />
+                            </Border.GestureRecognizers>
+                            <Label Text="尿蛋白 -/±/N+" FontSize="12" TextColor="{StaticResource Primary}" />
+                        </Border>
+                        <Border Style="{StaticResource TagBorder}" Margin="0,0,8,6">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ApplyCategoryTemplateCommand}" CommandParameter="three" />
+                            </Border.GestureRecognizers>
+                            <Label Text="三档 阴性/弱阳性/阳性" FontSize="12" TextColor="{StaticResource Primary}" />
+                        </Border>
+                        <Border Style="{StaticResource TagBorder}" Margin="0,0,8,6">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding ApplyCategoryTemplateCommand}" CommandParameter="two" />
+                            </Border.GestureRecognizers>
+                            <Label Text="两档 阴性/阳性" FontSize="12" TextColor="{StaticResource Primary}" />
+                        </Border>
+                    </FlexLayout>
+
+                    <!-- N+ 展开上限 -->
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding IsNPlusUsed}">
+                        <Label Text="N+ 展开到" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource InputBorder}" HeightRequest="40">
+                            <Entry Text="{Binding MaxPlusLevelText}" Keyboard="Numeric" Placeholder="4" MaxLength="2" />
+                        </Border>
+                    </Grid>
+                    <Label Text="N+ 会自动展开成 1+、2+ … 直到上限（默认 4+；尿蛋白定性通常最高 4+，按需调到 5 即可）"
+                           Style="{StaticResource TinyCaption}"
+                           IsVisible="{Binding IsNPlusUsed}" />
+
                     <Label Text="点击下方档位可切换是否视为异常（红色 = 异常）"
                            Style="{StaticResource Caption}" />
 
