@@ -1,0 +1,173 @@
+name: release
+
+# 打 tag（v*）时构建并发布 GitHub Release；手动触发只出 artifact，不创建 Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  # Android：debug 签名，只出 arm64 APK
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android --skip-sign-check
+
+      # 缓存 debug keystore：否则每次 CI 生成的签名密钥都不同，覆盖安装会失败
+      - name: Cache Android debug keystore
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/Xamarin
+            ~/.android
+          key: android-debug-keystore-v1
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "display=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "display=0.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish arm64 APK
+        run: >
+          dotnet publish src/HealthTracker/HealthTracker.csproj
+          -f net11.0-android
+          -c Release
+          -p:TargetFrameworks=net11.0-android
+          -p:RuntimeIdentifier=android-arm64
+          -p:AndroidPackageFormat=apk
+          -p:EmbedAssembliesIntoApk=true
+          -p:AndroidKeyStore=false
+          -p:ApplicationDisplayVersion=${{ steps.ver.outputs.display }}
+          -p:ApplicationVersion=${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: '**/*-Signed.apk'
+          if-no-files-found: error
+
+  # Windows：CI 现场生成自签名证书（CN 必须与 Package.appxmanifest 的 Publisher 一致），出 x64 MSIX
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows --skip-sign-check
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $display = $env:GITHUB_REF_NAME -replace '^v', ''
+          } else {
+            $display = "0.0.$($env:GITHUB_RUN_NUMBER)"
+          }
+          "display=$display" >> $env:GITHUB_OUTPUT
+
+      - name: Create self-signed certificate
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type Custom `
+            -Subject 'CN=Gouzhu' `
+            -KeyUsage DigitalSignature `
+            -FriendlyName 'Gouzhu Self Signed' `
+            -CertStoreLocation 'Cert:\CurrentUser\My' `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          # 直接用证书指纹签名（证书已在当前用户证书库，避免 PFX 导入导致的 APPX0105/0107 警告）
+          "THUMB=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+          Export-Certificate -Cert $cert -FilePath (Join-Path $env:GITHUB_WORKSPACE 'Gouzhu.cer') | Out-Null
+
+      - name: Publish x64 MSIX
+        shell: pwsh
+        run: |
+          dotnet publish src/HealthTracker/HealthTracker.csproj `
+            -f net11.0-windows10.0.19041.0 `
+            -c Release `
+            -p:WindowsPackageType=MSIX `
+            -p:WindowsAppSDKSelfContained=true `
+            -p:SelfContained=true `
+            -p:GenerateAppxPackageOnBuild=true `
+            -p:UapAppxPackageBuildMode=SideloadOnly `
+            -p:AppxBundle=Never `
+            -p:AppxPackageSigningEnabled=true `
+            -p:PackageCertificateThumbprint=$env:THUMB `
+            -p:ApplicationDisplayVersion=${{ steps.ver.outputs.display }} `
+            -p:ApplicationVersion=${{ github.run_number }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            **/*.msix
+            **/*.appx
+            Gouzhu.cer
+          if-no-files-found: error
+
+  # 打 tag 时把两个平台产物挂到 GitHub Release，并统一命名
+  release:
+    needs: [android, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Rename artifacts
+        run: |
+          set -euo pipefail
+          ver="${GITHUB_REF_NAME#v}"
+          mkdir -p out
+
+          apk=$(find dist -name '*-Signed.apk' | head -n1)
+          msix=$(find dist \( -name '*.msix' -o -name '*.appx' \) | head -n1)
+          test -n "$apk"  && cp "$apk"  "out/Gouzhu-${ver}-android-arm64v8.apk"
+          test -n "$msix" && cp "$msix" "out/Gouzhu-${ver}-windows-x64.msix"
+          [ -f dist/Gouzhu.cer ] && cp dist/Gouzhu.cer "out/Gouzhu-${ver}-windows-x64.cer"
+
+          ls -lh out
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/**
+          generate_release_notes: true
+          # body 会拼接在自动生成的 Release Notes 之前
+          body: |
+            ## 安装说明
+
+            **Android（arm64）**
+            - 使用 debug 签名，可直接安装；仅支持 arm64-v8a 设备
+            - 首次安装需允许「安装未知来源应用」
+
+            **Windows（x64 MSIX）**
+            - MSIX 已内置 .NET 运行时与 Windows App SDK，无需额外安装运行时
+            - 使用自签名证书，安装前先双击 `Gouzhu-<版本>-windows-x64.cer`，
+              选择「安装证书」→「本地计算机」→「受信任人」，完成后再安装 `.msix`
+            - 未安装证书会出现「证书链不受信任」或「应用包签名无效」提示

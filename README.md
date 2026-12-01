@@ -133,6 +133,51 @@ adb install -r com.healthtracker.app-Signed.apk
 
 > 打包 Android 后如果 Windows 构建报 `NETSDK1005`（assets 缺少 windows 目标），先执行一次 `dotnet restore src/HealthTracker/HealthTracker.csproj` 再构建。
 
+### Windows MSIX 打包（自签名）
+
+```powershell
+# 1. 生成与 Package.appxmanifest 中 Publisher（CN=Gouzhu）一致的自签名证书
+$cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=Gouzhu' `
+  -KeyUsage DigitalSignature -FriendlyName 'Gouzhu Self Signed' `
+  -CertStoreLocation 'Cert:\CurrentUser\My' `
+  -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+$pwd = ConvertTo-SecureString 'GouzhuPfx!2026' -Force -AsPlainText
+Export-PfxCertificate -Cert $cert -FilePath "$PWD\cert.pfx" -Password $pwd
+
+# 2. 生成 x64 MSIX
+dotnet publish src/HealthTracker/HealthTracker.csproj `
+  -f net11.0-windows10.0.19041.0 -c Release `
+  -p:WindowsPackageType=MSIX -p:GenerateAppxPackageOnBuild=true `
+  -p:UapAppxPackageBuildMode=SideloadOnly -p:AppxBundle=Never `
+  -p:AppxPackageSigningEnabled=true `
+  -p:PackageCertificateKeyFile="$PWD\cert.pfx" -p:PackageCertificatePassword=GouzhuPfx!2026
+```
+
+MSIX 需要先安装 `.cer` 到「本地计算机 → 受信任人」，否则会提示证书链不受信任。
+
+## 自动发布（GitHub Actions）
+
+工作流：[.github/workflows/release.yml](.github/workflows/release.yml)
+
+- **打 tag 发布**：推送 `v*` 标签（如 `v1.0.0`）后，自动构建并创建 GitHub Release，产物命名：
+
+  | 平台 | 产物 |
+  | --- | --- |
+  | Android（arm64，debug 签名） | `Gouzhu-<version>-android-arm64v8.apk` |
+  | Windows（x64，自签名 MSIX） | `Gouzhu-<version>-windows-x64.msix` |
+  | Windows 证书 | `Gouzhu-<version>-windows-x64.cer` |
+
+- MSIX 采用 **self-contained** 打包（内置 .NET 运行时与 Windows App SDK，约 120 MB），目标机器无需预装运行时
+- Windows 端为自签名证书，安装前需先把 `.cer` 装进「本地计算机 → 受信任人」
+
+- **手动触发**：Actions 页面 `Run workflow` 只上传 Artifact（版本号自动使用 `0.0.<run_number>`），不创建 Release
+- Windows 证书在 CI 中现场生成（`CN=Gouzhu`），Android 使用缓存的 debug keystore，保证连续安装可覆盖升级
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 ## 数据存储位置
 
 | 内容 | Windows | Android |

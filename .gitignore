@@ -14,6 +14,11 @@ publish/
 *.snupkg
 PublishProfiles/
 
+# ── Windows MSIX 打包产物与签名证书 ────────────────────────────────────────
+AppPackages/
+*.pfx
+*.cer
+
 # ── IDE / 编辑器缓存 ────────────────────────────────────────────────────────
 .vs/
 .idea/
