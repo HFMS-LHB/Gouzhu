@@ -1,0 +1,185 @@
+# 苟住（HealthTracker）
+
+> 面向慢性病随访（如肾病）的个人健康指标追踪 App：记录血压、肌酐、尿蛋白等指标，自动判断异常、查看长期趋势，并支持本地 / WebDAV 加密备份。
+
+基于 **.NET MAUI** 构建，一套代码同时运行在 **Windows** 与 **Android** 上，界面遵循浅色 / 深色主题设计。
+
+![Windows 健康页](doc/images/dashboard-light.png)
+
+## 功能特性
+
+### 健康管理
+
+- **只展示关注的指标**：指标管理里创建的全部指标，只有设为"关注"的才出现在健康页
+- 两列卡片网格：最新值、单位、异常箭头、记录时间、正常范围
+- **卡片拖拽排序**：长按后拖动调整顺序，顺序持久化
+- 概览卡：关注指标数、需关注指标数、当天日期
+- 左右滑动切换标签页（仅概览卡 / 标题区域，避免与卡片滚动、拖拽冲突）
+
+### 指标管理
+
+- **两级结构**：分类首页（文件夹卡片）→ 点开查看该分类下所有指标
+- 内置分类：尿常规 / 血常规 / 肾功能 / 电解质与酸碱 / 免疫与感染 / 营养与代谢 / 其他，支持**自定义分类**
+- **分类管理**：重命名、删除（二次确认，指标移到"未分类"）、排序、新建
+- 分类卡片支持拖拽排序
+- 指标类型：单数值 / 双数值 / 阴阳性 / 定性（多分类）
+- 定性指标支持自定义档位（如尿蛋白 `-`、`±`、`1+`、`2+`…），每个档位单独设置是否视为异常，支持 `N+` 模板展开
+
+### 记录与趋势
+
+- 记录录入：按指标类型动态渲染表单，日期时间可改，支持备注
+- 趋势图：LiveCharts2 折线图，定性 / 阴阳性使用阶梯线，档位映射为序号
+- 历史记录可折叠（默认最近 6 条，"展开全部 / 收起"）
+- 长页面滚动后出现"回到顶部"按钮
+
+### 样式与主题
+
+- 浅色 / 深色 / 跟随系统
+- 卡片统一 `Border` + 圆角 + 1px 描边，Windows 使用轻阴影，Android 用描边避免圆角裁切问题
+- Windows 端去掉了 WinUI 原生输入框 / 按钮的多余边框，与 Android 观感一致
+
+### 备份与恢复
+
+- **本地自动备份**：数据变动后自动备份；默认保留 **10** 份（可设 1~100）；支持自定义备份文件夹
+- 手动立即备份、备份列表分页（默认最近 5 条，可展开全部）、恢复（二次确认）、删除
+- **WebDAV 云端备份**：坚果云 / Nextcloud 等，备份文件使用 **AES-256-GCM + PBKDF2-SHA256** 加密后上传，支持测试连接、上传、云端列表与**从云端恢复**
+- 凭据与加密口令保存在系统安全存储中
+
+![指标管理](doc/images/metrics-light.png)
+
+## 截图
+
+| 健康页 | 指标管理（分类首页） |
+| --- | --- |
+| ![健康页](doc/images/dashboard-light.png) | ![指标管理](doc/images/metrics-light.png) |
+
+| 指标详情与趋势 | 记录录入 |
+| --- | --- |
+| ![详情](doc/images/detail-light.png) | ![录入](doc/images/record-entry-light.png) |
+
+| 定性指标详情 | 定性档位设置 |
+| --- | --- |
+| ![定性详情](doc/images/categorical-detail.png) | ![档位设置](doc/images/categorical-edit.png) |
+
+| Android 健康页 | Android 指标管理 |
+| --- | --- |
+| ![Android 健康页](doc/images/android-dashboard-light.png) | ![Android 指标管理](doc/images/android-metrics.png) |
+
+## 技术栈
+
+| 类别 | 选型 |
+| --- | --- |
+| 框架 | .NET 11 + .NET MAUI 11（Windows / Android） |
+| 架构 | MVVM（CommunityToolkit.Mvvm 8.4.2）+ 微软官方依赖注入 |
+| 数据 | EF Core 10 + SQLite（`EnsureCreated` + 追加列做轻量升级） |
+| 图表 | LiveCharts2（SkiaSharp） |
+| 目标平台 | Windows 10.0.17763+、Android API 24+ |
+
+## 项目结构
+
+```
+HealthTracker/
+├─ src/HealthTracker/            # App 源码（MAUI 单项目）
+│  ├─ Models/                    # 指标、记录、分类、异常结果、备份文档
+│  ├─ Data/                      # DbContext、数据库初始化与 schema 升级
+│  ├─ Services/                  # 指标服务、异常判断、导航、主题、备份、WebDAV
+│  ├─ ViewModels/                # 各页面 ViewModel（全部业务逻辑）
+│  ├─ Views/                     # XAML 页面（健康 / 指标 / 设置 / 详情 / 编辑 / 备份…）
+│  ├─ Controls/                  # 指标类型图标等
+│  ├─ Behaviors/                 # 数字输入过滤等行为
+│  ├─ Platforms/                 # Windows / Android 平台代码与清单
+│  └─ Resources/                 # 颜色、样式、图标、启动图
+├─ doc/                          # 开发文档、PRD、备份方案、截图
+├─ tools/                        # UI 自动化验证脚本、本地 WebDAV 测试服务器
+└─ AGENTS.md                     # 项目开发规范
+```
+
+## 快速开始
+
+### 环境要求
+
+- .NET SDK **11.0.100** 或更高
+- MAUI 工作负载：`dotnet workload install maui-windows`（Android 再加 `maui-android`）
+- Android 构建：JDK 17 + Android SDK（`platforms;android-37`、`build-tools;37.0.0`、`platform-tools`）
+
+### Windows 运行
+
+```bash
+dotnet restore src/HealthTracker/HealthTracker.csproj
+dotnet build src/HealthTracker/HealthTracker.csproj -c Debug
+# 运行生成的 exe
+src/HealthTracker/bin/Debug/net11.0-windows10.0.19041.0/win-x64/HealthTracker.exe
+```
+
+### Android 打包
+
+csproj 默认只构建 Windows 目标，打 Android 包时覆盖目标框架：
+
+```bash
+dotnet publish src/HealthTracker/HealthTracker.csproj \
+  -f net11.0-android -c Release \
+  -p:TargetFrameworks=net11.0-android \
+  -p:AndroidPackageFormat=apk \
+  -p:RuntimeIdentifier=android-arm64
+```
+
+产物：`src/HealthTracker/bin/Release/net11.0-android/android-arm64/publish/com.healthtracker.app-Signed.apk`
+
+安装到手机（需开启 USB 调试）：
+
+```bash
+adb install -r com.healthtracker.app-Signed.apk
+```
+
+> 打包 Android 后如果 Windows 构建报 `NETSDK1005`（assets 缺少 windows 目标），先执行一次 `dotnet restore src/HealthTracker/HealthTracker.csproj` 再构建。
+
+## 数据存储位置
+
+| 内容 | Windows | Android |
+| --- | --- | --- |
+| 数据库 | `%LOCALAPPDATA%\Gouzhu\com.healthtracker.app\Data\healthtracker.db3` | `/data/user/0/com.healthtracker.app/files/healthtracker.db3` |
+| 偏好设置 | `...\Gouzhu\com.healthtracker.app\Settings\preferences.dat` | SharedPreferences |
+| 安全存储（WebDAV 口令） | `...\Settings\securestorage.dat` | Android Keystore |
+| 默认备份目录 | `文档\苟住备份` | `.../files/Backups` |
+
+> Windows 目录中的 `Gouzhu` 来自 `Package.appxmanifest` 的 `PublisherDisplayName`；旧版本使用模板默认的 `User Name`，新版首次启动会自动迁移数据库与设置并清理旧目录。
+
+## 备份与恢复
+
+入口：**设置 → 数据管理 → 备份与恢复**
+
+- **本地**：JSON 备份（分类 / 指标 / 记录，保留 Id），默认保存到文档目录，自动清理最旧文件
+- **WebDAV**：设置服务器地址、用户名、应用密码、远程目录与加密口令后即可上传 / 恢复；文件为 `.gzbak`，AES-256-GCM 加密
+- 恢复为**覆盖式**，执行前有二次确认
+
+详细设计见 [数据备份方案](doc/数据备份方案.md)。
+
+## 架构说明
+
+- **严格 MVVM**：所有业务逻辑在 ViewModel；XAML 代码后置只保留视图相关行为（手势、生命周期）
+- **依赖注入**：`MauiProgram` 中注册服务、ViewModel 与页面；页面通过构造函数注入 ViewModel
+- **异常判断**：`MetricEvaluationService.CheckAbnormal(record, metric)` 统一封装；双数值任一越界即整体异常
+- **图表数据**：ViewModel 将 `MetricRecord` 转换为 `DateTimePoint` / `LiveCharts2` 序列，View 只负责绑定
+- **数据库升级**：`EnsureCreated` + `PRAGMA table_info` 检查并 `ALTER TABLE ADD COLUMN`，兼容旧库
+
+## 文档
+
+- [开发文档](doc/开发文档.md) — 需求、架构、数据模型、界面模块、样式、验证记录
+- [数据备份方案](doc/数据备份方案.md) — 备份格式、加密、WebDAV、恢复策略
+- [产品需求文档](doc/HealthTracker_PRD.md) — 原始 PRD
+
+## 开发规范
+
+见 [AGENTS.md](AGENTS.md)：严格 MVVM、微软官方 DI、LiveCharts2 数据转换在 ViewModel、异常判断封装、明暗主题与卡片阴影、源码在 `src`、文档在 `doc`。
+
+## 已知限制
+
+- iOS / MacCatalyst 未验证（需 macOS + Xcode）
+- Android APK 使用调试签名、仅 arm64-v8a，适合个人安装
+- WebDAV 已在本地测试服务器验证，真实服务（坚果云 / Nextcloud）需自备账号测试
+- 恢复为覆盖式，暂不支持合并导入
+- 分类删除后指标归入"未分类"，历史记录不受影响
+
+## 版本
+
+当前版本：**1.0**（`ApplicationVersion` 1）
