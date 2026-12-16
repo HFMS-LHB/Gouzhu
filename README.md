@@ -1,4 +1,4 @@
-# 苟住（HealthTracker）
+# 苟住（Gouzhu）
 
 > 面向慢性病随访（如肾病）的个人健康指标追踪 App：记录血压、肌酐、尿蛋白等指标，自动判断异常、查看长期趋势，并支持本地 / WebDAV 加密备份。
 
@@ -78,8 +78,8 @@
 ## 项目结构
 
 ```
-HealthTracker/
-├─ src/HealthTracker/            # App 源码（MAUI 单项目）
+Gouzhu/
+├─ src/Gouzhu/                   # App 源码（MAUI 单项目）
 │  ├─ Models/                    # 指标、记录、分类、异常结果、备份文档
 │  ├─ Data/                      # DbContext、数据库初始化与 schema 升级
 │  ├─ Services/                  # 指标服务、异常判断、导航、主题、备份、WebDAV
@@ -105,10 +105,10 @@ HealthTracker/
 ### Windows 运行
 
 ```bash
-dotnet restore src/HealthTracker/HealthTracker.csproj
-dotnet build src/HealthTracker/HealthTracker.csproj -c Debug
+dotnet restore src/Gouzhu/Gouzhu.csproj
+dotnet build src/Gouzhu/Gouzhu.csproj -c Debug
 # 运行生成的 exe
-src/HealthTracker/bin/Debug/net11.0-windows10.0.19041.0/win-x64/HealthTracker.exe
+src/Gouzhu/bin/Debug/net11.0-windows10.0.19041.0/win-x64/Gouzhu.exe
 ```
 
 ### Android 打包
@@ -116,22 +116,22 @@ src/HealthTracker/bin/Debug/net11.0-windows10.0.19041.0/win-x64/HealthTracker.ex
 csproj 默认只构建 Windows 目标，打 Android 包时覆盖目标框架：
 
 ```bash
-dotnet publish src/HealthTracker/HealthTracker.csproj \
+dotnet publish src/Gouzhu/Gouzhu.csproj \
   -f net11.0-android -c Release \
   -p:TargetFrameworks=net11.0-android \
   -p:AndroidPackageFormat=apk \
   -p:RuntimeIdentifier=android-arm64
 ```
 
-产物：`src/HealthTracker/bin/Release/net11.0-android/android-arm64/publish/com.healthtracker.app-Signed.apk`
+产物：`src/Gouzhu/bin/Release/net11.0-android/android-arm64/publish/com.gouzhu.app-Signed.apk`
 
 安装到手机（需开启 USB 调试）：
 
 ```bash
-adb install -r com.healthtracker.app-Signed.apk
+adb install -r com.gouzhu.app-Signed.apk
 ```
 
-> 打包 Android 后如果 Windows 构建报 `NETSDK1005`（assets 缺少 windows 目标），先执行一次 `dotnet restore src/HealthTracker/HealthTracker.csproj` 再构建。
+> 打包 Android 后如果 Windows 构建报 `NETSDK1005`（assets 缺少 windows 目标），先执行一次 `dotnet restore src/Gouzhu/Gouzhu.csproj` 再构建。
 
 ### Windows MSIX 打包（自签名）
 
@@ -145,7 +145,7 @@ $pwd = ConvertTo-SecureString 'GouzhuPfx!2026' -Force -AsPlainText
 Export-PfxCertificate -Cert $cert -FilePath "$PWD\cert.pfx" -Password $pwd
 
 # 2. 生成 x64 MSIX
-dotnet publish src/HealthTracker/HealthTracker.csproj `
+dotnet publish src/Gouzhu/Gouzhu.csproj `
   -f net11.0-windows10.0.19041.0 -c Release `
   -p:WindowsPackageType=MSIX -p:GenerateAppxPackageOnBuild=true `
   -p:UapAppxPackageBuildMode=SideloadOnly -p:AppxBundle=Never `
@@ -206,8 +206,8 @@ git push origin v1.0.0
 
 | 内容 | Windows | Android |
 | --- | --- | --- |
-| 数据库 | `%LOCALAPPDATA%\Gouzhu\com.healthtracker.app\Data\healthtracker.db3` | `/data/user/0/com.healthtracker.app/files/healthtracker.db3` |
-| 偏好设置 | `...\Gouzhu\com.healthtracker.app\Settings\preferences.dat` | SharedPreferences |
+| 数据库 | `%LOCALAPPDATA%\Gouzhu\com.gouzhu.app\Data\gouzhu.db3` | `/data/user/0/com.gouzhu.app/files/gouzhu.db3` |
+| 偏好设置 | `...\Gouzhu\com.gouzhu.app\Settings\preferences.dat` | SharedPreferences |
 | 安全存储（WebDAV 口令） | `...\Settings\securestorage.dat` | Android Keystore |
 | 默认备份目录 | `文档\苟住备份` | `.../files/Backups` |
 
@@ -235,7 +235,7 @@ git push origin v1.0.0
 
 - [开发文档](doc/开发文档.md) — 需求、架构、数据模型、界面模块、样式、验证记录
 - [数据备份方案](doc/数据备份方案.md) — 备份格式、加密、WebDAV、恢复策略
-- [产品需求文档](doc/HealthTracker_PRD.md) — 原始 PRD
+- [产品需求文档](doc/Gouzhu_PRD.md) — 原始 PRD
 
 ## 开发规范
 

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Gouzhu.ViewModels"
+             xmlns:controls="clr-namespace:Gouzhu.Controls"
+             x:Class="Gouzhu.Views.MetricsGroupPage"
+             x:DataType="vm:GroupMetricsViewModel"
+             x:Name="Root"
+             Shell.TabBarIsVisible="False"
+             Title="{Binding Title}">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="16,10,16,4" ColumnSpacing="10">
+            <Label Text="{Binding Subtitle}"
+                   Style="{StaticResource Caption}"
+                   VerticalOptions="Center" />
+            <Button Grid.Column="1"
+                    Text="＋ 新建"
+                    HeightRequest="38"
+                    FontSize="13"
+                    CornerRadius="12"
+                    Padding="14,0"
+                    VerticalOptions="Center"
+                    Command="{Binding AddCommand}" />
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,6,16,20" Spacing="12">
+
+                <VerticalStackLayout Spacing="12" Padding="8,40" IsVisible="{Binding IsEmpty}">
+                    <Label Text="该分类下还没有指标" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                    <Button Text="添加指标" WidthRequest="160" HorizontalOptions="Center" Command="{Binding AddCommand}" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Metrics}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MetricCardViewModel">
+                            <Border Style="{StaticResource CardBorder}" Padding="14">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <controls:MetricTypeIcon MetricType="{Binding Metric.Type}"
+                                                             AccentColor="{Binding AccentColor}"
+                                                             VerticalOptions="Start" />
+
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" VerticalOptions="Center" />
+                                            <Border Style="{StaticResource TagBorder}">
+                                                <Label Text="{Binding TypeName}" Style="{StaticResource TinyCaption}" />
+                                            </Border>
+
+                                            <!-- 关注 / 取消关注（用 Button 确保点击不会被卡片手势吞掉） -->
+                                            <Button Text="{Binding FollowBadge}"
+                                                    FontSize="11"
+                                                    HeightRequest="26"
+                                                    Padding="8,0"
+                                                    CornerRadius="8"
+                                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}"
+                                                    TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                                                    Command="{Binding Source={x:Reference Root}, Path=BindingContext.ToggleFollowCommand}"
+                                                    CommandParameter="{Binding .}">
+                                                <Button.Triggers>
+                                                    <DataTrigger TargetType="Button" Binding="{Binding IsFollowed}" Value="True">
+                                                        <Setter Property="TextColor" Value="{StaticResource Primary}" />
+                                                    </DataTrigger>
+                                                </Button.Triggers>
+                                            </Button>
+                                        </HorizontalStackLayout>
+
+                                        <Label Text="{Binding UnitDisplay, StringFormat='单位：{0}'}" Style="{StaticResource Caption}" />
+                                        <Label Text="{Binding NormalRangeText, StringFormat='正常范围：{0}'}" Style="{StaticResource Caption}" />
+                                        <Label Text="{Binding RecordCount, StringFormat='共 {0} 条记录'}" Style="{StaticResource TinyCaption}" />
+                                    </VerticalStackLayout>
+
+                                    <VerticalStackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center">
+                                        <Button Text="编辑"
+                                                Style="{StaticResource LinkButton}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.EditCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Text="删除"
+                                                Style="{StaticResource LinkButton}"
+                                                TextColor="{StaticResource Danger}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

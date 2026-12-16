@@ -1,4 +1,4 @@
-# 开发期 UI 验证脚本（Windows）：通过 UI Automation 操作运行中的 HealthTracker 桌面窗口并截图。
+﻿# 开发期 UI 验证脚本（Windows）：通过 UI Automation 操作运行中的 Gouzhu 桌面窗口并截图。
 # 用法示例：
 #   pwsh -File tools/ui-verify.ps1 -Steps "tab 指标; shot metrics.png"
 #   pwsh -File tools/ui-verify.ps1 -Steps "click 血压; wait 1; shot detail.png"
@@ -35,7 +35,7 @@ public struct POINT { public int X, Y; }
 $script:TopMost = [IntPtr](-1)
 $script:NoTopMost = [IntPtr](-2)
 
-$script:proc = Get-Process HealthTracker -ErrorAction Stop | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+$script:proc = Get-Process Gouzhu -ErrorAction Stop | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
 $script:handle = $script:proc.MainWindowHandle
 $script:rect = New-Object RECT
 [Win32Ui]::GetWindowRect($script:handle, [ref]$script:rect) | Out-Null

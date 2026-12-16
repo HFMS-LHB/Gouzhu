@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Gouzhu.ViewModels"
+             xmlns:controls="clr-namespace:Gouzhu.Controls"
+             x:Class="Gouzhu.Views.DashboardPage"
+             x:DataType="vm:DashboardViewModel"
+             x:Name="Root"
+             Shell.NavBarIsVisible="False"
+             Title="健康管理">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="16,10,16,0" RowSpacing="14">
+
+        <!-- 顶部概览卡片（此区域左右滑动可切换标签页） -->
+        <Border Grid.Row="0"
+                x:Name="SummaryCard"
+                Padding="18"
+                StrokeThickness="0"
+                MinimumHeightRequest="118">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="20" />
+            </Border.StrokeShape>
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#8B6FE0" Offset="0.0" />
+                    <GradientStop Color="#5F44B5" Offset="1.0" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.Shadow>
+                <!-- Android 的阴影不支持圆角裁剪；WinUI 也只用很轻的阴影 -->
+                <OnPlatform x:TypeArguments="Shadow">
+                    <On Platform="WinUI">
+                        <Shadow Brush="#6C4FC4" Offset="0,4" Radius="14" Opacity="0.18" />
+                    </On>
+                </OnPlatform>
+            </Border.Shadow>
+
+            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                <Label Text="我的健康管理计划"
+                       FontSize="17"
+                       FontAttributes="Bold"
+                       TextColor="White" />
+
+                <HorizontalStackLayout Grid.Row="1" Spacing="8">
+                    <Label Text="{Binding SummaryText}" FontSize="13" TextColor="#EDE8FF" />
+                    <Label Text="·" FontSize="13" TextColor="#EDE8FF" />
+                    <Label Text="{Binding AttentionText}" FontSize="13" FontAttributes="Bold" TextColor="White" />
+                </HorizontalStackLayout>
+
+                <Label Grid.Row="2" Text="{Binding TodayText}" FontSize="12" TextColor="#D6CCF5" />
+            </Grid>
+        </Border>
+
+        <!-- 小标题 -->
+        <Grid Grid.Row="1" x:Name="MetricsHeader" ColumnDefinitions="*,Auto">
+            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                <Label Text="健康指标" Style="{StaticResource SectionTitle}" />
+                <Label Text="按住卡片拖动即可调整顺序" Style="{StaticResource TinyCaption}" />
+            </VerticalStackLayout>
+            <Button Grid.Column="1"
+                    Text="新建指标"
+                    Style="{StaticResource LinkButton}"
+                    VerticalOptions="Center"
+                    Command="{Binding AddMetricCommand}" />
+        </Grid>
+
+        <!-- 指标卡片网格（卡片可拖拽排序） -->
+        <CollectionView Grid.Row="2"
+                        ItemsSource="{Binding Cards}"
+                        SelectionMode="None"
+                        BackgroundColor="Transparent"
+                        Margin="0,0,0,8">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical"
+                                 Span="2"
+                                 HorizontalItemSpacing="16"
+                                 VerticalItemSpacing="16" />
+            </CollectionView.ItemsLayout>
+
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:MetricCardViewModel">
+                    <Border Style="{StaticResource CardBorder}" Padding="14" MinimumHeightRequest="132">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.OpenMetricCommand}"
+                                                  CommandParameter="{Binding .}" />
+                            <DragGestureRecognizer CanDrag="True" DragStarting="OnCardDragStarting" />
+                            <DropGestureRecognizer AllowDrop="True" Drop="OnCardDrop" />
+                        </Border.GestureRecognizers>
+
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
+                            <!-- 名称 + 类型图标 -->
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <controls:MetricTypeIcon MetricType="{Binding Metric.Type}"
+                                                         AccentColor="{Binding AccentColor}" />
+                                <Label Grid.Column="1"
+                                       Text="{Binding Name}"
+                                       FontSize="13"
+                                       FontAttributes="Bold"
+                                       LineBreakMode="WordWrap"
+                                       MaxLines="2"
+                                       VerticalOptions="Center" />
+                            </Grid>
+
+                            <!-- 数值区 -->
+                            <VerticalStackLayout Grid.Row="1" Spacing="2" VerticalOptions="Center">
+                                <HorizontalStackLayout Spacing="4">
+                                    <Label Text="{Binding PrimaryText}" Style="{StaticResource CardValueBig}" FontSize="24">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsPrimaryAbnormal}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding PrimaryLabel}"
+                                           IsVisible="{Binding IsDual}"
+                                           Style="{StaticResource CardCaption}"
+                                           VerticalOptions="End" />
+                                    <Label Text="{Binding Unit}"
+                                           Style="{StaticResource CardUnit}"
+                                           FontSize="9"
+                                           LineBreakMode="TailTruncation"
+                                           MaxLines="1"
+                                           MaximumWidthRequest="110"
+                                           VerticalOptions="End" />
+                                    <Label Text="{Binding ArrowGlyph}"
+                                           IsVisible="{Binding IsPrimaryAbnormal}"
+                                           Style="{StaticResource ArrowLabel}"
+                                           VerticalOptions="End" />
+                                </HorizontalStackLayout>
+
+                                <HorizontalStackLayout Spacing="4" IsVisible="{Binding IsDual}">
+                                    <Label Text="{Binding SecondaryText}" Style="{StaticResource CardValueSmall}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding IsSecondaryAbnormal}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                    <Label Text="{Binding SecondaryLabel}"
+                                           Style="{StaticResource CardCaption}"
+                                           VerticalOptions="End" />
+                                    <Label Text="{Binding Unit}"
+                                           Style="{StaticResource CardUnit}"
+                                           FontSize="9"
+                                           LineBreakMode="TailTruncation"
+                                           MaxLines="1"
+                                           MaximumWidthRequest="110"
+                                           VerticalOptions="End" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+
+                            <!-- 记录时间 + 正常范围 -->
+                            <Label Grid.Row="2"
+                                   Text="{Binding FooterText}"
+                                   Style="{StaticResource TinyCaption}"
+                                   LineBreakMode="TailTruncation"
+                                   MaxLines="1" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Spacing="14" Padding="24,60,24,24" HorizontalOptions="Center">
+                    <Label Text="还没有关注的指标"
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center" />
+                    <Label Text="在「指标管理」中把要跟踪的指标设为关注，它们就会显示在这里。"
+                           Style="{StaticResource Caption}"
+                           HorizontalTextAlignment="Center" />
+                    <Button Text="去关注指标"
+                            WidthRequest="200"
+                            Command="{Binding OpenMetricsCommand}" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+        </CollectionView>
+    </Grid>
+</ContentPage>
+
+

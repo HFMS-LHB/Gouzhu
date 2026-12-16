@@ -80,7 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           args=(
-            src/HealthTracker/HealthTracker.csproj
+            src/Gouzhu/Gouzhu.csproj
             -f net11.0-android
             -c Release
             -p:TargetFrameworks=net11.0-android
@@ -153,7 +153,7 @@ jobs:
       - name: Publish x64 MSIX
         shell: pwsh
         run: |
-          dotnet publish src/HealthTracker/HealthTracker.csproj `
+          dotnet publish src/Gouzhu/Gouzhu.csproj `
             -f net11.0-windows10.0.19041.0 `
             -c Release `
             -p:WindowsPackageType=MSIX `

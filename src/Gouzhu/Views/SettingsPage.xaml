@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:Gouzhu.ViewModels"
+             x:Class="Gouzhu.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             x:Name="Root"
+             Shell.NavBarIsVisible="False"
+             Title="设置">
+
+
+    <ScrollView x:Name="SettingsScroll">
+        <VerticalStackLayout Padding="16,12,16,28" Spacing="14">
+
+            <!-- 外观 -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="外观" Style="{StaticResource SectionTitle}" />
+                    <Label Text="选择浅色 / 深色，或跟随系统设置自动切换" Style="{StaticResource Caption}" />
+
+                    <Border Style="{StaticResource OptionRowBorder}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding UseSystemThemeCommand}" />
+                        </Border.GestureRecognizers>
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsSystemTheme}" Value="True">
+                                <Setter Property="BackgroundColor"
+                                        Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark={StaticResource DarkPrimarySoft}}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="跟随系统" VerticalOptions="Center" />
+                            <Label Grid.Column="1"
+                                   Text="✓"
+                                   TextColor="{StaticResource Primary}"
+                                   FontAttributes="Bold"
+                                   FontSize="16"
+                                   IsVisible="{Binding IsSystemTheme}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource OptionRowBorder}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding UseLightThemeCommand}" />
+                        </Border.GestureRecognizers>
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsLightTheme}" Value="True">
+                                <Setter Property="BackgroundColor"
+                                        Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark={StaticResource DarkPrimarySoft}}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="浅色" VerticalOptions="Center" />
+                            <Label Grid.Column="1"
+                                   Text="✓"
+                                   TextColor="{StaticResource Primary}"
+                                   FontAttributes="Bold"
+                                   FontSize="16"
+                                   IsVisible="{Binding IsLightTheme}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource OptionRowBorder}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding UseDarkThemeCommand}" />
+                        </Border.GestureRecognizers>
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding IsDarkTheme}" Value="True">
+                                <Setter Property="BackgroundColor"
+                                        Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark={StaticResource DarkPrimarySoft}}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="深色" VerticalOptions="Center" />
+                            <Label Grid.Column="1"
+                                   Text="✓"
+                                   TextColor="{StaticResource Primary}"
+                                   FontAttributes="Bold"
+                                   FontSize="16"
+                                   IsVisible="{Binding IsDarkTheme}" />
+                        </Grid>
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 数据管理 -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="数据管理" Style="{StaticResource SectionTitle}" />
+                    <Label Text="所有数据保存在本机 SQLite 数据库中，不会上传" Style="{StaticResource Caption}" />
+
+                    <Button Text="备份与恢复"
+                            Command="{Binding OpenBackupCommand}"
+                            Style="{StaticResource SecondaryButton}" />
+                    <Label Text="本地自动备份、保留条数与备份文件夹，以及 WebDAV 云端备份/恢复"
+                           Style="{StaticResource TinyCaption}" />
+
+                    <Button Text="载入示例数据" Command="{Binding ResetDemoDataCommand}" Style="{StaticResource SecondaryButton}" />
+                    <Button Text="载入默认指标（不含历史数据）"
+                            Command="{Binding LoadDefaultMetricsCommand}"
+                            Style="{StaticResource SecondaryButton}" />
+                    <Label Text="默认指标包含血肌酐、尿素氮、尿酸、肾小球滤过率、24 小时尿蛋白定量、尿蛋白/肌酐、血钾、血磷、血钙等肾脏病随访常用项目"
+                           Style="{StaticResource TinyCaption}" />
+                    <Button Text="清空全部数据" Command="{Binding ClearAllDataCommand}" Style="{StaticResource DangerButton}" />
+
+                    <Label Text="{Binding StatusMessage}" Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- 关于 -->
+            <Border Style="{StaticResource CardBorder}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="关于" Style="{StaticResource SectionTitle}" />
+                    <Label Text="健康记录 · 个人健康指标追踪" Style="{StaticResource BodyText}" />
+                    <Label Text="{Binding AppVersionText}" Style="{StaticResource Caption}" />
+                    <Label Text="支持自定义指标、趋势图表与异常预警。"
+                           Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+
+
+
