@@ -163,7 +163,7 @@ MSIX 需要先安装 `.cer` 到「本地计算机 → 受信任人」，否则�
 
   | 平台 | 产物 |
   | --- | --- |
-  | Android（arm64，debug 签名） | `Gouzhu-<version>-android-arm64v8.apk` |
+  | Android（arm64 APK） | `Gouzhu-<version>-android-arm64v8.apk` |
   | Windows（x64，自签名 MSIX） | `Gouzhu-<version>-windows-x64.msix` |
   | Windows 证书 | `Gouzhu-<version>-windows-x64.cer` |
 
@@ -171,7 +171,31 @@ MSIX 需要先安装 `.cer` 到「本地计算机 → 受信任人」，否则�
 - Windows 端为自签名证书，安装前需先把 `.cer` 装进「本地计算机 → 受信任人」
 
 - **手动触发**：Actions 页面 `Run workflow` 只上传 Artifact（版本号自动使用 `0.0.<run_number>`），不创建 Release
-- Windows 证书在 CI 中现场生成（`CN=Gouzhu`），Android 使用缓存的 debug keystore，保证连续安装可覆盖升级
+- Windows 证书在 CI 中现场生成（`CN=Gouzhu`）；Android 优先使用 GitHub Secrets 固定签名密钥（避免 Actions 缓存 7 天过期导致无法覆盖安装），未配置时自动回退到缓存的 debug keystore
+
+#### 配置 Android 固定签名密钥（推荐）
+
+1. 在本机生成一次 keystore（**妥善备份，切勿提交到仓库**）：
+
+```bash
+keytool -genkeypair -v -keystore gouzhu-release.keystore -alias gouzhu \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+2. 将 keystore 转为 Base64（PowerShell）：
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("gouzhu-release.keystore")) | Set-Clipboard
+```
+
+3. 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 中添加：
+
+   | Secret 名称 | 说明 |
+   | --- | --- |
+   | `ANDROID_KEYSTORE_BASE64` | 上一步生成的 keystore Base64 字符串 |
+   | `ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
+   | `ANDROID_KEY_ALIAS` | 密钥别名（如 `gouzhu`） |
+   | `ANDROID_KEY_PASSWORD` | 可选，密钥密码；不填时默认与 `ANDROID_KEYSTORE_PASSWORD` 相同 |
 
 ```bash
 git tag v1.0.0
