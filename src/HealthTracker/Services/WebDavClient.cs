@@ -30,8 +30,31 @@ public sealed class WebDavClient : IWebDavClient
     private readonly HttpClient _http;
 
     public WebDavClient()
+        : this(CreateDefaultHttpClient())
     {
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+    }
+
+    internal WebDavClient(HttpClient httpClient)
+    {
+        _http = httpClient;
+    }
+
+    private static HttpClient CreateDefaultHttpClient()
+    {
+        // Android 默认的 HttpClientHandler 底层走 java.net.HttpURLConnection，
+        // 仅允许标准 HTTP 方法（OPTIONS/GET/HEAD/POST/PUT/DELETE/TRACE/PATCH），
+        // 发送 WebDAV 的 MKCOL / PROPFIND 会抛出 ProtocolException。
+        // 显式使用托管的 SocketsHttpHandler 在全平台统一支持自定义 WebDAV 方法。
+        var handler = new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            AutomaticDecompression = DecompressionMethods.All
+        };
+
+        return new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromSeconds(20)
+        };
     }
 
     public async Task TestAsync(WebDavOptions options, CancellationToken cancellationToken = default)
@@ -67,7 +90,7 @@ public sealed class WebDavClient : IWebDavClient
         var baseUri = NormalizeBase(options.BaseUrl);
         var dir = BuildDirectory(options);
 
-        using var request = CreateRequest(new HttpMethod("PROPFIND"), new Uri(baseUri, $"{dir}/"), options);
+        using var request = CreateRequest(HttpMethodExtensions.Propfind, new Uri(baseUri, $"{dir}/"), options);
         request.Headers.Add("Depth", "1");
         request.Content = new StringContent(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:getcontentlength/><d:getlastmodified/><d:resourcetype/></d:prop></d:propfind>",
@@ -209,5 +232,7 @@ public sealed class WebDavClient : IWebDavClient
     private static class HttpMethodExtensions
     {
         public static readonly HttpMethod Mkcol = new("MKCOL");
+
+        public static readonly HttpMethod Propfind = new("PROPFIND");
     }
 }
