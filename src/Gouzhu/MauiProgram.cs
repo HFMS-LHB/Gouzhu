@@ -34,7 +34,7 @@ public static class MauiProgram
                 fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
             });
 
-        RemoveWindowsInputBorders();
+        RemoveNativeInputChrome();
 
         // ===== 数据层（EF Core + SQLite） =====
         MigrateLegacyDatabaseFile();
@@ -200,10 +200,11 @@ public static class MauiProgram
     }
 
     /// <summary>
-    /// WinUI 的 TextBox / CalendarDatePicker 等控件自带边框、下划线与聚焦态背景，
-    /// 而页面统一用 Border 包裹输入框；这里去掉原生边框与聚焦高亮，保持与 Android 端一致的观感。
+    /// 页面统一用 InputBorder 提供圆角输入框底色与描边：
+    /// - Windows 端去掉 WinUI 原生边框，同时保留品牌色键盘焦点框；
+    /// - Android 端去掉 EditText 默认底部分割线，避免与外层圆角框视觉冲突。
     /// </summary>
-    private static void RemoveWindowsInputBorders()
+    private static void RemoveNativeInputChrome()
     {
 #if WINDOWS
         Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoNativeBorder", (handler, _) =>
@@ -229,11 +230,27 @@ public static class MauiProgram
             control.BorderThickness = noThickness;
             control.Background = transparent;
 
-            // 去掉聚焦时的系统焦点框（否则会看到一圈半透明/虚线框）
-            control.UseSystemFocusVisuals = false;
-            control.FocusVisualPrimaryThickness = noThickness;
+            // 保留键盘导航时的可见焦点框（仅键盘 Tab 聚焦时显示），并统一为品牌色，兼顾无障碍与视觉整洁
+            control.UseSystemFocusVisuals = true;
+            control.FocusVisualPrimaryBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+                Windows.UI.Color.FromArgb(255, 108, 79, 196));
+            control.FocusVisualPrimaryThickness = new Microsoft.UI.Xaml.Thickness(1.5);
             control.FocusVisualSecondaryThickness = noThickness;
         }
+#elif ANDROID
+        var transparentTint = Android.Content.Res.ColorStateList.ValueOf(Android.Graphics.Color.Transparent);
+
+        Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("NoNativeUnderline", (handler, _) =>
+            handler.PlatformView.BackgroundTintList = transparentTint);
+
+        Microsoft.Maui.Handlers.EditorHandler.Mapper.AppendToMapping("NoNativeUnderline", (handler, _) =>
+            handler.PlatformView.BackgroundTintList = transparentTint);
+
+        Microsoft.Maui.Handlers.DatePickerHandler.Mapper.AppendToMapping("NoNativeUnderline", (handler, _) =>
+            handler.PlatformView.BackgroundTintList = transparentTint);
+
+        Microsoft.Maui.Handlers.TimePickerHandler.Mapper.AppendToMapping("NoNativeUnderline", (handler, _) =>
+            handler.PlatformView.BackgroundTintList = transparentTint);
 #endif
     }
 }

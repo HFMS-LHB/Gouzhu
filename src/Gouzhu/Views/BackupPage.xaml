@@ -11,9 +11,46 @@
              Title="备份与恢复">
 
     <ScrollView>
-        <VerticalStackLayout Padding="16,12,16,28" Spacing="14">
+        <VerticalStackLayout Padding="16,12,16,28"
+                             Spacing="14"
+                             MaximumWidthRequest="720">
 
-            <Label Text="{Binding LastBackupText}" Style="{StaticResource TinyCaption}" Padding="4,0" />
+            <!-- 顶部状态与进度条（操作结果即时可见，含成功/错误语义区分） -->
+            <Grid ColumnDefinitions="*,Auto" Padding="4,0">
+                <Label Text="{Binding LastBackupText}" Style="{StaticResource TinyCaption}" VerticalOptions="Center" />
+                <ActivityIndicator Grid.Column="1"
+                                   IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   WidthRequest="18"
+                                   HeightRequest="18" />
+            </Grid>
+
+            <Border IsVisible="{Binding HasStatusText}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="12,10"
+                    Stroke="{AppThemeBinding Light={StaticResource Success}, Dark={StaticResource SuccessTextDark}}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource SuccessSoft}, Dark={StaticResource DarkSuccessSoft}}">
+                <Border.Triggers>
+                    <DataTrigger TargetType="Border" Binding="{Binding IsStatusError}" Value="True">
+                        <Setter Property="BackgroundColor"
+                                Value="{AppThemeBinding Light={StaticResource DangerSoft}, Dark={StaticResource DarkDangerSoft}}" />
+                        <Setter Property="Stroke"
+                                Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                    </DataTrigger>
+                </Border.Triggers>
+                <Label Text="{Binding StatusText}"
+                       FontSize="13"
+                       FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource SuccessTextLight}, Dark={StaticResource SuccessTextDark}}">
+                    <Label.Triggers>
+                        <DataTrigger TargetType="Label" Binding="{Binding IsStatusError}" Value="True">
+                            <Setter Property="TextColor"
+                                    Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                        </DataTrigger>
+                    </Label.Triggers>
+                </Label>
+            </Border>
 
             <!-- 本地备份 -->
             <Border Style="{StaticResource CardBorder}">
@@ -25,14 +62,14 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                             <Label Text="数据变动时自动备份" Style="{StaticResource StrongText}" />
-                            <Label Text="每次修改数据后 3 秒触发一次备份" Style="{StaticResource TinyCaption}" />
+                            <Label Text="每次修改数据后 3 秒触发一次备份（修改后点击「保存设置」生效）" Style="{StaticResource TinyCaption}" />
                         </VerticalStackLayout>
                         <Switch Grid.Column="1" IsToggled="{Binding AutoBackup}" VerticalOptions="Center" />
                     </Grid>
 
                     <VerticalStackLayout Spacing="6">
                         <Label Text="最大保留条数" Style="{StaticResource StrongText}" />
-                        <Border Style="{StaticResource InputBorder}" HeightRequest="42">
+                        <Border Style="{StaticResource InputBorder}" HeightRequest="44">
                             <Entry Text="{Binding KeepCountText}"
                                    Keyboard="Numeric"
                                    MaxLength="3"
@@ -46,32 +83,38 @@
 
                     <VerticalStackLayout Spacing="6">
                         <Label Text="备份文件夹" Style="{StaticResource StrongText}" />
-                        <Border Style="{StaticResource InputBorder}" HeightRequest="42">
+                        <Border Style="{StaticResource InputBorder}" HeightRequest="44">
                             <Entry Text="{Binding Folder}" Placeholder="留空使用默认文件夹" />
                         </Border>
                         <Label Text="{Binding DefaultFolderHint}" Style="{StaticResource TinyCaption}" />
                     </VerticalStackLayout>
 
-                    <HorizontalStackLayout Spacing="10">
+                    <!-- 自适应换行操作按钮栏 -->
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                         <Button Text="保存设置"
                                 Style="{StaticResource SecondaryButton}"
                                 HeightRequest="42"
+                                Margin="0,0,8,8"
+                                IsEnabled="{Binding IsNotBusy}"
                                 Command="{Binding SaveSettingsCommand}" />
                         <Button Text="立即备份"
                                 HeightRequest="42"
+                                Margin="0,0,8,8"
+                                IsEnabled="{Binding IsNotBusy}"
                                 Command="{Binding BackupNowCommand}" />
                         <Button Text="刷新列表"
                                 Style="{StaticResource LinkButton}"
-                                VerticalOptions="Center"
+                                Margin="0,0,0,8"
+                                IsEnabled="{Binding IsNotBusy}"
                                 Command="{Binding RefreshLocalCommand}" />
-                    </HorizontalStackLayout>
+                    </FlexLayout>
 
                     <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding LocalBackups}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:BackupFileInfo">
                                 <Border Style="{StaticResource OptionRowBorder}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                        <VerticalStackLayout Spacing="2">
+                                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                                             <Label Text="{Binding FileName}" FontSize="13" FontAttributes="Bold" LineBreakMode="TailTruncation" />
                                             <Label Text="{Binding SummaryText}" Style="{StaticResource TinyCaption}" />
                                         </VerticalStackLayout>
@@ -81,8 +124,7 @@
                                                     Command="{Binding Source={x:Reference Root}, Path=BindingContext.RestoreLocalCommand}"
                                                     CommandParameter="{Binding .}" />
                                             <Button Text="删除"
-                                                    Style="{StaticResource LinkButton}"
-                                                    TextColor="{StaticResource Danger}"
+                                                    Style="{StaticResource DangerLinkButton}"
                                                     Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteLocalCommand}"
                                                     CommandParameter="{Binding .}" />
                                         </HorizontalStackLayout>
@@ -111,53 +153,81 @@
 
                     <VerticalStackLayout Spacing="6">
                         <Label Text="服务器地址" Style="{StaticResource StrongText}" />
-                        <Border Style="{StaticResource InputBorder}" HeightRequest="42">
+                        <Border Style="{StaticResource InputBorder}" HeightRequest="44">
                             <Entry Text="{Binding WebDavUrl}" Placeholder="https://dav.jianguoyun.com/dav/" />
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="用户名 / 应用密码" Style="{StaticResource StrongText}" />
-                        <Border Style="{StaticResource InputBorder}" HeightRequest="42">
+                        <Border Style="{StaticResource InputBorder}" HeightRequest="44">
                             <Entry Text="{Binding WebDavUser}" Placeholder="用户名" />
                         </Border>
-                        <Border Style="{StaticResource InputBorder}" HeightRequest="42">
-                            <Entry Text="{Binding WebDavPassword}" IsPassword="True" Placeholder="应用密码" />
+                        <Border Style="{StaticResource InputBorder}" HeightRequest="44">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <Entry Grid.Column="0"
+                                       Text="{Binding WebDavPassword}"
+                                       IsPassword="{Binding HideWebDavPassword}"
+                                       Placeholder="应用密码" />
+                                <Button Grid.Column="1"
+                                        Text="{Binding WebDavPasswordToggleText}"
+                                        Style="{StaticResource LinkButton}"
+                                        HeightRequest="36"
+                                        MinimumHeightRequest="36"
+                                        Command="{Binding ToggleWebDavPasswordCommand}" />
+                            </Grid>
                         </Border>
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Spacing="6">
+                    <VerticalStackLayout Spacing="8">
                         <Label Text="远程目录 / 加密口令" Style="{StaticResource StrongText}" />
-                        <Border Style="{StaticResource InputBorder}" HeightRequest="42">
+                        <Border Style="{StaticResource InputBorder}" HeightRequest="44">
                             <Entry Text="{Binding WebDavDirectory}" Placeholder="留空则使用 gouzhu" />
                         </Border>
-                        <Border Style="{StaticResource InputBorder}" HeightRequest="42">
-                            <Entry Text="{Binding EncryptPassword}" IsPassword="True" Placeholder="加密口令（仅保存在本机）" />
+                        <Border Style="{StaticResource InputBorder}" HeightRequest="44">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <Entry Grid.Column="0"
+                                       Text="{Binding EncryptPassword}"
+                                       IsPassword="{Binding HideEncryptPassword}"
+                                       Placeholder="加密口令（仅保存在本机）" />
+                                <Button Grid.Column="1"
+                                        Text="{Binding EncryptPasswordToggleText}"
+                                        Style="{StaticResource LinkButton}"
+                                        HeightRequest="36"
+                                        MinimumHeightRequest="36"
+                                        Command="{Binding ToggleEncryptPasswordCommand}" />
+                            </Grid>
                         </Border>
                         <Label Text="忘记加密口令将无法恢复云端备份，请妥善保管"
                                Style="{StaticResource TinyCaption}" />
                     </VerticalStackLayout>
 
-                    <HorizontalStackLayout Spacing="10">
+                    <!-- 自适应换行操作按钮栏 -->
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
                         <Button Text="测试连接"
                                 Style="{StaticResource SecondaryButton}"
                                 HeightRequest="42"
+                                Margin="0,0,8,8"
+                                IsEnabled="{Binding IsNotBusy}"
                                 Command="{Binding TestWebDavCommand}" />
                         <Button Text="备份到云端"
                                 HeightRequest="42"
+                                Margin="0,0,8,8"
+                                IsEnabled="{Binding IsNotBusy}"
                                 Command="{Binding UploadWebDavCommand}" />
                         <Button Text="刷新"
                                 Style="{StaticResource LinkButton}"
-                                VerticalOptions="Center"
+                                Margin="0,0,0,8"
+                                IsEnabled="{Binding IsNotBusy}"
                                 Command="{Binding RefreshRemoteCommand}" />
-                    </HorizontalStackLayout>
+                    </FlexLayout>
 
                     <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding RemoteBackups}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:RemoteBackupInfo">
                                 <Border Style="{StaticResource OptionRowBorder}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                        <VerticalStackLayout Spacing="2">
+                                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                                             <Label Text="{Binding FileName}" FontSize="13" FontAttributes="Bold" LineBreakMode="TailTruncation" />
                                             <Label Text="{Binding SummaryText}" Style="{StaticResource TinyCaption}" />
                                         </VerticalStackLayout>
@@ -182,9 +252,6 @@
                     <Label Text="云端还没有备份文件" Style="{StaticResource TinyCaption}" IsVisible="{Binding NoRemoteBackups}" />
                 </VerticalStackLayout>
             </Border>
-
-            <Label Text="{Binding StatusText}" Style="{StaticResource Caption}" Padding="4,0" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
-

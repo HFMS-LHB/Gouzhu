@@ -24,6 +24,32 @@
         <Setter Property="HeightRequest" Value="48" />
         <Setter Property="Padding" Value="16,0" />
         <Setter Property="BorderWidth" Value="0" />
+        <Setter Property="VisualStateManager.VisualStateGroups">
+            <VisualStateGroupList>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualState x:Name="Normal">
+                        <VisualState.Setters>
+                            <Setter Property="Opacity" Value="1" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="PointerOver">
+                        <VisualState.Setters>
+                            <Setter Property="Opacity" Value="0.92" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <VisualState.Setters>
+                            <Setter Property="Opacity" Value="0.82" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <VisualState.Setters>
+                            <Setter Property="Opacity" Value="0.45" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateGroupList>
+        </Setter>
     </Style>
 
     <Style TargetType="Entry">
@@ -60,7 +86,8 @@
     </Style>
 
     <Style TargetType="ActivityIndicator">
-        <Setter Property="Color" Value="{StaticResource Primary}" />
+        <Setter Property="Color"
+                Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
@@ -71,12 +98,8 @@
         <Setter Property="Shell.TitleColor"
                 Value="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}" />
         <Setter Property="Shell.NavBarHasShadow" Value="False" />
-        <Setter Property="Shell.TabBarBackgroundColor"
-                Value="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}" />
-        <Setter Property="Shell.TabBarTitleColor" Value="{StaticResource Primary}" />
-        <Setter Property="Shell.TabBarUnselectedColor"
-                Value="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}" />
-        <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource Primary}" />
+        <Setter Property="FlyoutBackgroundColor"
+                Value="{AppThemeBinding Light={StaticResource LightSidebarBackground}, Dark={StaticResource DarkSidebarBackground}}" />
     </Style>
 
     <!-- ===== 卡片（Border + 阴影） ===== -->
@@ -112,22 +135,36 @@
     <Style x:Key="InputBorder" TargetType="Border">
         <Setter Property="BackgroundColor"
                 Value="{AppThemeBinding Light={StaticResource LightInputBackground}, Dark={StaticResource DarkInputBackground}}" />
-        <Setter Property="StrokeThickness" Value="0" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke"
+                Value="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}" />
         <Setter Property="StrokeShape" Value="RoundRectangle 12" />
         <Setter Property="Padding" Value="12,0" />
     </Style>
 
-    <Style x:Key="TagBorder" TargetType="Border">        <Setter Property="BackgroundColor"
+    <Style x:Key="TagBorder" TargetType="Border">
+        <Setter Property="BackgroundColor"
                 Value="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}" />
         <Setter Property="StrokeThickness" Value="0" />
         <Setter Property="StrokeShape" Value="RoundRectangle 8" />
         <Setter Property="Padding" Value="8,3" />
     </Style>
 
+    <Style x:Key="AlertBannerBorder" TargetType="Border">
+        <Setter Property="BackgroundColor"
+                Value="{AppThemeBinding Light={StaticResource DangerSoft}, Dark={StaticResource DarkDangerSoft}}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Stroke"
+                Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 12" />
+        <Setter Property="Padding" Value="12,10" />
+    </Style>
+
     <!-- ===== 文本 ===== -->
     <Style x:Key="PageTitle" TargetType="Label">
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontSize" Value="22" />
         <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="VerticalOptions" Value="Center" />
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="Label">
@@ -185,13 +222,16 @@
     <Style x:Key="ArrowLabel" TargetType="Label">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontAttributes" Value="Bold" />
-        <Setter Property="TextColor" Value="{StaticResource Danger}" />
+        <Setter Property="TextColor"
+                Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
         <Setter Property="Margin" Value="2,0,0,3" />
     </Style>
 
     <Style x:Key="ErrorText" TargetType="Label">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="TextColor" Value="{StaticResource Danger}" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor"
+                Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
     </Style>
 
     <!-- ===== 按钮 ===== -->
@@ -202,6 +242,7 @@
         <Setter Property="TextColor"
                 Value="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}" />
         <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontAttributes" Value="Bold" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="HeightRequest" Value="48" />
     </Style>
@@ -210,8 +251,10 @@
         <Setter Property="BorderWidth" Value="0" />
         <Setter Property="BackgroundColor"
                 Value="{AppThemeBinding Light={StaticResource DangerSoft}, Dark={StaticResource DarkDangerSoft}}" />
-        <Setter Property="TextColor" Value="{StaticResource Danger}" />
+        <Setter Property="TextColor"
+                Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
         <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontAttributes" Value="Bold" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="HeightRequest" Value="48" />
     </Style>
@@ -219,12 +262,30 @@
     <Style x:Key="LinkButton" TargetType="Button">
         <Setter Property="BorderWidth" Value="0" />
         <Setter Property="BackgroundColor" Value="Transparent" />
-        <Setter Property="TextColor" Value="{StaticResource Primary}" />
+        <Setter Property="TextColor"
+                Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}" />
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="FontAttributes" Value="None" />
-        <Setter Property="HeightRequest" Value="30" />
-        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="HeightRequest" Value="38" />
+        <Setter Property="MinimumHeightRequest" Value="38" />
+        <Setter Property="Padding" Value="10,0" />
         <Setter Property="MinimumWidthRequest" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style x:Key="DangerLinkButton" TargetType="Button" BasedOn="{StaticResource LinkButton}">
+        <Setter Property="TextColor"
+                Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+    </Style>
+
+    <Style x:Key="CompactPrimaryButton" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+        <Setter Property="TextColor" Value="{StaticResource White}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="HeightRequest" Value="38" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="14,0" />
     </Style>
 
     <Style x:Key="OptionRowBorder" TargetType="Border">
@@ -235,15 +296,4 @@
         <Setter Property="Padding" Value="14,12" />
     </Style>
 
-    <Style x:Key="IconChip" TargetType="Border">
-        <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
-        <Setter Property="WidthRequest" Value="30" />
-        <Setter Property="HeightRequest" Value="30" />
-        <Setter Property="Padding" Value="0" />
-        <Setter Property="HorizontalOptions" Value="Start" />
-        <Setter Property="VerticalOptions" Value="Center" />
-    </Style>
-
 </ResourceDictionary>
-

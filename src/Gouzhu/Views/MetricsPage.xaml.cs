@@ -1,4 +1,3 @@
-using Gouzhu.Services;
 using Gouzhu.ViewModels;
 
 namespace Gouzhu.Views;
@@ -12,9 +11,6 @@ public partial class MetricsPage : ContentPage
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
-
-        // 分类卡片区域保留拖拽排序，只在标题区域支持左右滑动切换
-        SwipeTabGestures.Attach(CategoryHeader, _viewModel.SwipeLeftCommand, _viewModel.SwipeRightCommand);
     }
 
     protected override async void OnAppearing()
@@ -31,9 +27,32 @@ public partial class MetricsPage : ContentPage
         }
     }
 
+    /// <summary>纯视图布局：根据页面宽度自适应分类卡片列数。</summary>
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+
+        if (width <= 0)
+        {
+            return;
+        }
+
+        var targetSpan = width switch
+        {
+            < 350 => 1,
+            < 860 => 2,
+            < 1180 => 3,
+            _ => 4
+        };
+
+        if (GroupsGridLayout.Span != targetSpan)
+        {
+            GroupsGridLayout.Span = targetSpan;
+        }
+    }
+
     private void OnGroupCardDragStarting(object? sender, DragStartingEventArgs e)
     {
-
         if ((sender as BindableObject)?.BindingContext is not MetricGroupCardViewModel card)
         {
             return;
@@ -46,7 +65,6 @@ public partial class MetricsPage : ContentPage
 
     private async void OnGroupCardDrop(object? sender, DropEventArgs e)
     {
-
         if ((sender as BindableObject)?.BindingContext is not MetricGroupCardViewModel target)
         {
             return;
@@ -69,7 +87,4 @@ public partial class MetricsPage : ContentPage
 
         await _viewModel.MoveGroupCardAsync(draggedId, target.GroupId);
     }
-
 }
-
-

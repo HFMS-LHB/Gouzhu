@@ -48,8 +48,26 @@ public sealed class AbnormalityResult
     /// <summary>第二数值是否异常。</summary>
     public bool IsSecondaryAbnormal => SecondaryDirection != AbnormalDirection.None;
 
+    /// <summary>主值（或阴阳性/定性）独立的箭头字符，避免双数值互相干扰。</summary>
+    public string PrimaryArrowGlyph =>
+        PrimaryDirection switch
+        {
+            AbnormalDirection.High => "↑",
+            AbnormalDirection.Low => "↓",
+            _ => BooleanAbnormal || CategoryAbnormal ? "↑" : string.Empty
+        };
+
+    /// <summary>第二数值独立的箭头字符。</summary>
+    public string SecondaryArrowGlyph =>
+        SecondaryDirection switch
+        {
+            AbnormalDirection.High => "↑",
+            AbnormalDirection.Low => "↓",
+            _ => string.Empty
+        };
+
     /// <summary>
-    /// 用于卡片右上角预警箭头的方向：优先取"偏高"，其次"偏低"，正常时为 None。
+    /// 用于汇总预警箭头的方向：优先取"偏高"，其次"偏低"，正常时为 None。
     /// </summary>
     public AbnormalDirection ArrowDirection =>
         PrimaryDirection == AbnormalDirection.High || SecondaryDirection == AbnormalDirection.High
@@ -62,11 +80,46 @@ public sealed class AbnormalityResult
                         ? AbnormalDirection.High
                         : AbnormalDirection.None;
 
-    /// <summary>箭头字符（↑ / ↓）。</summary>
+    /// <summary>综合箭头字符（↑ / ↓）。</summary>
     public string ArrowGlyph => ArrowDirection switch
     {
         AbnormalDirection.High => "↑",
         AbnormalDirection.Low => "↓",
         _ => string.Empty
     };
+
+    /// <summary>可读的异常状态标签（避免仅靠颜色传达状态）。</summary>
+    public string StatusLabel
+    {
+        get
+        {
+            if (!IsAbnormal)
+            {
+                return "正常";
+            }
+
+            if (BooleanAbnormal)
+            {
+                return "阳性异常";
+            }
+
+            if (CategoryAbnormal)
+            {
+                return "异常档位";
+            }
+
+            if (HasSecondValue)
+            {
+                if (IsPrimaryAbnormal && IsSecondaryAbnormal)
+                {
+                    return "两项均异常";
+                }
+
+                var dir = IsPrimaryAbnormal ? PrimaryDirection : SecondaryDirection;
+                return dir == AbnormalDirection.High ? "偏高 ↑" : "偏低 ↓";
+            }
+
+            return PrimaryDirection == AbnormalDirection.High ? "偏高 ↑" : "偏低 ↓";
+        }
+    }
 }

@@ -59,7 +59,16 @@ public partial class BackupViewModel : ObservableObject
     private string _encryptPassword = string.Empty;
 
     [ObservableProperty]
+    private bool _showWebDavPassword;
+
+    [ObservableProperty]
+    private bool _showEncryptPassword;
+
+    [ObservableProperty]
     private string _statusText = string.Empty;
+
+    [ObservableProperty]
+    private bool _isStatusError;
 
     [ObservableProperty]
     private string _lastBackupText = "还没有备份记录";
@@ -97,6 +106,34 @@ public partial class BackupViewModel : ObservableObject
     [ObservableProperty]
     private bool _showRemoteToggle;
 
+    public bool IsNotBusy => !IsBusy;
+
+    public bool HasStatusText => !string.IsNullOrWhiteSpace(StatusText);
+
+    public bool HideWebDavPassword => !ShowWebDavPassword;
+
+    public bool HideEncryptPassword => !ShowEncryptPassword;
+
+    public string WebDavPasswordToggleText => ShowWebDavPassword ? "隐藏" : "显示";
+
+    public string EncryptPasswordToggleText => ShowEncryptPassword ? "隐藏" : "显示";
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(IsNotBusy));
+
+    partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(HasStatusText));
+
+    partial void OnShowWebDavPasswordChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HideWebDavPassword));
+        OnPropertyChanged(nameof(WebDavPasswordToggleText));
+    }
+
+    partial void OnShowEncryptPasswordChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HideEncryptPassword));
+        OnPropertyChanged(nameof(EncryptPasswordToggleText));
+    }
+
     partial void OnHasLocalBackupsChanged(bool value) => NoLocalBackups = !value;
 
     partial void OnHasRemoteBackupsChanged(bool value) => NoRemoteBackups = !value;
@@ -125,41 +162,59 @@ public partial class BackupViewModel : ObservableObject
         }
     }
 
+    private void SetSuccess(string message)
+    {
+        IsStatusError = false;
+        StatusText = message;
+    }
+
+    private void SetError(string message)
+    {
+        IsStatusError = true;
+        StatusText = message;
+    }
+
+    [RelayCommand]
+    private void ToggleWebDavPassword() => ShowWebDavPassword = !ShowWebDavPassword;
+
+    [RelayCommand]
+    private void ToggleEncryptPassword() => ShowEncryptPassword = !ShowEncryptPassword;
+
     [RelayCommand]
     private async Task SaveSettingsAsync()
     {
-        var settings = CollectSettings();
-
-        if (!TryValidateKeepCount(settings.KeepCount, out var keep))
+        if (IsBusy)
         {
-            StatusText = "保留条数需在 1~100 之间";
             return;
         }
 
-        settings.KeepCount = keep;
+        if (!TryCollectForBackup(out var settings))
+        {
+            return;
+        }
 
+        IsBusy = true;
         try
         {
             await _settingsService.SaveAsync(settings).ConfigureAwait(true);
             _settings = settings;
-            StatusText = "备份设置已保存";
+            SetSuccess("备份设置已保存");
             await RefreshLocalAsync().ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            StatusText = $"保存设置失败：{ex.Message}";
+            SetError($"保存设置失败：{ex.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
     [RelayCommand]
     private async Task BackupNowAsync()
     {
-        if (!TryCollectForBackup(out var settings))
-        {
-            return;
-        }
-
-        if (IsBusy)
+        if (IsBusy || !TryCollectForBackup(out var settings))
         {
             return;
         }
@@ -168,13 +223,13 @@ public partial class BackupViewModel : ObservableObject
         try
         {
             var path = await _backupService.CreateLocalBackupAsync(settings).ConfigureAwait(true);
-            StatusText = $"已备份到 {path}";
+            SetSuccess($"已备份到 {path}");
             UpdateLastBackupText();
             await RefreshLocalAsync().ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            StatusText = $"备份失败：{ex.Message}";
+            SetError($"备份失败：{ex.Message}");
         }
         finally
         {
@@ -195,14 +250,14 @@ public partial class BackupViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"读取备份目录失败：{ex.Message}";
+            SetError($"读取备份目录失败：{ex.Message}");
         }
     }
 
     [RelayCommand]
     private async Task RestoreLocalAsync(BackupFileInfo? file)
     {
-        if (file is null)
+        if (file is null || IsBusy)
         {
             return;
         }
@@ -225,11 +280,11 @@ public partial class BackupViewModel : ObservableObject
         try
         {
             await _backupService.RestoreLocalBackupAsync(_settings, file.FilePath).ConfigureAwait(true);
-            StatusText = $"已从「{file.FileName}」恢复";
+            SetSuccess($"已从「{file.FileName}」恢复");
         }
         catch (Exception ex)
         {
-            StatusText = $"恢复失败：{ex.Message}";
+            SetError($"恢复失败：{ex.Message}");
         }
         finally
         {
@@ -240,7 +295,7 @@ public partial class BackupViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteLocalAsync(BackupFileInfo? file)
     {
-        if (file is null)
+        if (file is null || IsBusy)
         {
             return;
         }
@@ -254,15 +309,23 @@ public partial class BackupViewModel : ObservableObject
             return;
         }
 
-        await _backupService.DeleteLocalBackupAsync(file.FilePath).ConfigureAwait(true);
-        StatusText = "已删除备份文件";
-        await RefreshLocalAsync().ConfigureAwait(true);
+        IsBusy = true;
+        try
+        {
+            await _backupService.DeleteLocalBackupAsync(file.FilePath).ConfigureAwait(true);
+            SetSuccess("已删除备份文件");
+            await RefreshLocalAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task TestWebDavAsync()
     {
-        if (!TryCollectForWebDav(out var settings))
+        if (IsBusy || !TryCollectForWebDav(out var settings))
         {
             return;
         }
@@ -273,12 +336,12 @@ public partial class BackupViewModel : ObservableObject
             await _settingsService.SaveAsync(settings).ConfigureAwait(true);
             _settings = settings;
             await _backupService.TestWebDavAsync(settings).ConfigureAwait(true);
-            StatusText = "WebDAV 连接成功";
+            SetSuccess("WebDAV 连接成功");
             await RefreshRemoteCoreAsync(showErrors: true).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            StatusText = $"连接失败：{ex.Message}";
+            SetError($"连接失败：{ex.Message}");
         }
         finally
         {
@@ -289,14 +352,14 @@ public partial class BackupViewModel : ObservableObject
     [RelayCommand]
     private async Task UploadWebDavAsync()
     {
-        if (!TryCollectForWebDav(out var settings))
+        if (IsBusy || !TryCollectForWebDav(out var settings))
         {
             return;
         }
 
         if (string.IsNullOrWhiteSpace(settings.EncryptPassword))
         {
-            StatusText = "请先设置加密口令（WebDAV 备份会加密上传）";
+            SetError("请先设置加密口令（WebDAV 备份会加密上传）");
             return;
         }
 
@@ -306,13 +369,13 @@ public partial class BackupViewModel : ObservableObject
             await _settingsService.SaveAsync(settings).ConfigureAwait(true);
             _settings = settings;
             var name = await _backupService.UploadWebDavAsync(settings).ConfigureAwait(true);
-            StatusText = $"已上传 {name}";
+            SetSuccess($"已上传 {name}");
             UpdateLastBackupText();
             await RefreshRemoteCoreAsync(showErrors: true).ConfigureAwait(true);
         }
         catch (Exception ex)
         {
-            StatusText = $"上传失败：{ex.Message}";
+            SetError($"上传失败：{ex.Message}");
         }
         finally
         {
@@ -323,6 +386,11 @@ public partial class BackupViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshRemoteAsync()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         await RefreshRemoteCoreAsync(showErrors: true).ConfigureAwait(true);
     }
 
@@ -335,7 +403,7 @@ public partial class BackupViewModel : ObservableObject
 
         try
         {
-            var settings = CollectSettings();
+            var settings = BuildSettings(BackupSettingsService.DefaultKeepCount);
             var files = await _backupService.ListWebDavAsync(settings).ConfigureAwait(true);
 
             _allRemote.Clear();
@@ -346,7 +414,7 @@ public partial class BackupViewModel : ObservableObject
         {
             if (showErrors)
             {
-                StatusText = $"读取云端备份失败：{ex.Message}";
+                SetError($"读取云端备份失败：{ex.Message}");
             }
         }
     }
@@ -354,14 +422,14 @@ public partial class BackupViewModel : ObservableObject
     [RelayCommand]
     private async Task RestoreRemoteAsync(RemoteBackupInfo? file)
     {
-        if (file is null)
+        if (file is null || IsBusy)
         {
             return;
         }
 
         if (string.IsNullOrWhiteSpace(EncryptPassword))
         {
-            StatusText = "请先填写加密口令";
+            SetError("请先填写加密口令");
             return;
         }
 
@@ -377,13 +445,13 @@ public partial class BackupViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var settings = CollectSettings();
+            var settings = BuildSettings(BackupSettingsService.DefaultKeepCount);
             await _backupService.RestoreFromWebDavAsync(settings, file.FileName).ConfigureAwait(true);
-            StatusText = $"已从云端「{file.FileName}」恢复";
+            SetSuccess($"已从云端「{file.FileName}」恢复");
         }
         catch (Exception ex)
         {
-            StatusText = $"恢复失败：{ex.Message}";
+            SetError($"恢复失败：{ex.Message}");
         }
         finally
         {
@@ -391,12 +459,12 @@ public partial class BackupViewModel : ObservableObject
         }
     }
 
-    private BackupSettings CollectSettings()
+    private BackupSettings BuildSettings(int keepCount)
     {
         return new BackupSettings
         {
             AutoBackup = AutoBackup,
-            KeepCount = int.TryParse(KeepCountText, out var keep) ? keep : BackupSettingsService.DefaultKeepCount,
+            KeepCount = keepCount,
             Folder = Folder?.Trim() ?? string.Empty,
             WebDavUrl = WebDavUrl?.Trim() ?? string.Empty,
             WebDavUser = WebDavUser?.Trim() ?? string.Empty,
@@ -406,45 +474,55 @@ public partial class BackupViewModel : ObservableObject
         };
     }
 
-    private bool TryCollectForBackup(out BackupSettings settings)
+    private bool TryParseKeepCount(out int keep)
     {
-        settings = CollectSettings();
+        keep = BackupSettingsService.DefaultKeepCount;
 
-        if (!TryValidateKeepCount(settings.KeepCount, out var keep))
+        if (!int.TryParse(KeepCountText?.Trim(), out var parsed))
         {
-            StatusText = "保留条数需在 1~100 之间";
+            SetError("请填写 1~100 之间的保留条数");
             return false;
         }
 
-        settings.KeepCount = keep;
+        if (parsed < BackupSettingsService.MinKeepCount || parsed > BackupSettingsService.MaxKeepCount)
+        {
+            SetError($"保留条数需在 {BackupSettingsService.MinKeepCount}~{BackupSettingsService.MaxKeepCount} 之间");
+            return false;
+        }
+
+        keep = parsed;
+        return true;
+    }
+
+    private bool TryCollectForBackup(out BackupSettings settings)
+    {
+        if (!TryParseKeepCount(out var keep))
+        {
+            settings = new BackupSettings();
+            return false;
+        }
+
+        settings = BuildSettings(keep);
         return true;
     }
 
     private bool TryCollectForWebDav(out BackupSettings settings)
     {
-        settings = CollectSettings();
-
-        if (string.IsNullOrWhiteSpace(settings.WebDavUrl))
+        if (string.IsNullOrWhiteSpace(WebDavUrl))
         {
-            StatusText = "请填写 WebDAV 服务器地址";
+            SetError("请填写 WebDAV 服务器地址");
+            settings = new BackupSettings();
             return false;
         }
 
-        if (!TryValidateKeepCount(settings.KeepCount, out var keep))
+        if (!TryParseKeepCount(out var keep))
         {
-            StatusText = "保留条数需在 1~100 之间";
+            settings = new BackupSettings();
             return false;
         }
 
-        settings.KeepCount = keep;
+        settings = BuildSettings(keep);
         return true;
-    }
-
-    private static bool TryValidateKeepCount(int value, out int keep)
-    {
-        keep = Math.Clamp(value, BackupSettingsService.MinKeepCount, BackupSettingsService.MaxKeepCount);
-
-        return value >= BackupSettingsService.MinKeepCount && value <= BackupSettingsService.MaxKeepCount;
     }
 
     [RelayCommand]
@@ -500,4 +578,3 @@ public partial class BackupViewModel : ObservableObject
             : $"上次备份：{last:yyyy-MM-dd HH:mm}";
     }
 }
-

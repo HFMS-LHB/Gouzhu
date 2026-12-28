@@ -6,7 +6,7 @@ using Gouzhu.Services;
 namespace Gouzhu.ViewModels;
 
 /// <summary>
-/// 分类详情页：展示某个分类下的全部指标，可关注 / 编辑 / 删除或新增指标。
+/// 分类详情页：展示某个分类下的全部指标，可快速记录 / 关注 / 编辑 / 删除或新增归属本分类的指标。
 /// </summary>
 public partial class GroupMetricsViewModel : ObservableObject
 {
@@ -108,10 +108,11 @@ public partial class GroupMetricsViewModel : ObservableObject
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
 
+    /// <summary>在该分类下新建指标时自动预选当前分类。</summary>
     [RelayCommand]
     private async Task AddAsync()
     {
-        await _navigator.GoToMetricEditorAsync().ConfigureAwait(true);
+        await _navigator.GoToMetricEditorAsync(metricId: null, defaultGroupId: _groupId).ConfigureAwait(true);
     }
 
     [RelayCommand]
@@ -123,6 +124,17 @@ public partial class GroupMetricsViewModel : ObservableObject
         }
 
         await _navigator.GoToMetricDetailAsync(card.Metric.Id).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task RecordAsync(MetricCardViewModel? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        await _navigator.GoToRecordEntryAsync(card.Metric.Id).ConfigureAwait(true);
     }
 
     [RelayCommand]

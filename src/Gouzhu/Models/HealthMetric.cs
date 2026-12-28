@@ -128,6 +128,30 @@ public class HealthMetric
         }
     }
 
+    /// <summary>是否已配置正常参考标准。</summary>
+    [NotMapped]
+    public bool HasNormalRange => NormalRangeText != "未设置";
+
+    /// <summary>带前缀的完整正常范围说明（避免定性指标出现"正常范围 正常：-"重复文案）。</summary>
+    [NotMapped]
+    public string NormalRangeDisplayText
+    {
+        get
+        {
+            if (Type == MetricType.Boolean)
+            {
+                return "正常标准：阴性 (-)";
+            }
+
+            if (Type == MetricType.Categorical)
+            {
+                return NormalRangeText;
+            }
+
+            return HasNormalRange ? $"正常范围：{NormalRangeText}" : "未设置正常范围";
+        }
+    }
+
     /// <summary>按档位名称查找档位定义。</summary>
     public MetricCategory? FindCategory(string? label)
     {

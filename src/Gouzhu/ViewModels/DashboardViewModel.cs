@@ -6,13 +6,15 @@ using Gouzhu.Services;
 namespace Gouzhu.ViewModels;
 
 /// <summary>
-/// 综合仪表盘：以卡片网格展示所有指标的最新数据与异常预警。
+/// 综合仪表盘：以自适应卡片网格展示关注指标的最新数据、异常筛选与一键快速记录。
 /// </summary>
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly IHealthMetricService _metricService;
     private readonly IMetricEvaluationService _evaluator;
     private readonly INavigator _navigator;
+
+    private readonly List<MetricCardViewModel> _allCards = new();
 
     public DashboardViewModel(
         IHealthMetricService metricService,
@@ -23,7 +25,7 @@ public partial class DashboardViewModel : ObservableObject
         _evaluator = evaluator;
         _navigator = navigator;
 
-        TodayText = DateTime.Now.ToString("yyyy年M月d日 dddd", System.Globalization.CultureInfo.GetCultureInfo("zh-CN"));
+        RefreshTodayText();
     }
 
     public ObservableCollection<MetricCardViewModel> Cards { get; } = new();
@@ -32,10 +34,13 @@ public partial class DashboardViewModel : ObservableObject
     private bool _isBusy;
 
     [ObservableProperty]
+    private bool _isRefreshing;
+
+    [ObservableProperty]
     private bool _isEmpty = true;
 
     [ObservableProperty]
-    private string _todayText;
+    private string _todayText = string.Empty;
 
     [ObservableProperty]
     private string _attentionText = "全部指标正常";
@@ -49,6 +54,23 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty]
     private string _summaryText = "还没有关注的指标，去指标管理添加关注吧";
 
+    [ObservableProperty]
+    private bool _showAbnormalOnly;
+
+    [ObservableProperty]
+    private string _filterPillText = "仅看异常";
+
+    [ObservableProperty]
+    private string _reorderHintText = "按住卡片拖动可排序 · 点击右上角 + 快速记录";
+
+    partial void OnShowAbnormalOnlyChanged(bool value)
+    {
+        FilterPillText = value ? "显示全部" : $"仅看异常 ({AbnormalCount})";
+        ReorderHintText = value
+            ? "当前仅显示异常指标，点击「显示全部」恢复完整列表"
+            : "按住卡片拖动可排序 · 点击右上角 + 快速记录";
+    }
+
     /// <summary>页面每次显示时刷新数据。</summary>
     public async Task LoadAsync()
     {
@@ -60,11 +82,13 @@ public partial class DashboardViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            RefreshTodayText();
+
             // 健康管理页只展示用户"关注"的指标
             var metrics = await _metricService.GetMetricsAsync(onlyFollowed: true).ConfigureAwait(true);
             var latestRecords = await _metricService.GetLatestRecordsAsync(metrics.Select(m => m.Id)).ConfigureAwait(true);
 
-            Cards.Clear();
+            _allCards.Clear();
             var abnormal = 0;
 
             foreach (var metric in metrics)
@@ -79,38 +103,76 @@ public partial class DashboardViewModel : ObservableObject
                     abnormal++;
                 }
 
-                Cards.Add(new MetricCardViewModel(metric, latest, abnormality, _evaluator));
+                _allCards.Add(new MetricCardViewModel(metric, latest, abnormality, _evaluator));
             }
 
-            IsEmpty = Cards.Count == 0;
             AbnormalCount = abnormal;
             HasAttention = abnormal > 0;
             AttentionText = abnormal > 0 ? $"{abnormal} 项指标需关注" : "全部指标正常";
-            SummaryText = $"共 {metrics.Count} 项关注指标";
+            SummaryText = metrics.Count > 0 ? $"共 {metrics.Count} 项关注指标" : "暂无关注指标";
+
+            if (abnormal == 0 && ShowAbnormalOnly)
+            {
+                ShowAbnormalOnly = false;
+            }
+
+            FilterPillText = ShowAbnormalOnly ? "显示全部" : $"仅看异常 ({abnormal})";
+            ApplyFilter();
         }
         finally
         {
             IsBusy = false;
+            IsRefreshing = false;
         }
     }
 
-    [RelayCommand]
-    private Task RefreshAsync() => LoadAsync();
+    private void RefreshTodayText()
+    {
+        TodayText = DateTime.Now.ToString("yyyy年M月d日 dddd", System.Globalization.CultureInfo.GetCultureInfo("zh-CN"));
+    }
 
-    /// <summary>手指向左滑 → 切到"指标"页。</summary>
-    [RelayCommand]
-    private Task SwipeLeftAsync() => _navigator.GoToTabAsync(1);
+    private void ApplyFilter()
+    {
+        Cards.Clear();
 
-    /// <summary>已在第一个标签页，向右滑不处理。</summary>
+        var source = ShowAbnormalOnly
+            ? _allCards.Where(c => c.IsAbnormal)
+            : _allCards;
+
+        foreach (var card in source)
+        {
+            Cards.Add(card);
+        }
+
+        IsEmpty = _allCards.Count == 0;
+    }
+
     [RelayCommand]
-    private Task SwipeRightAsync() => Task.CompletedTask;
+    private async Task RefreshAsync()
+    {
+        IsRefreshing = true;
+        await LoadAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private void ToggleAbnormalFilter()
+    {
+        if (!HasAttention && !ShowAbnormalOnly)
+        {
+            return;
+        }
+
+        ShowAbnormalOnly = !ShowAbnormalOnly;
+        ApplyFilter();
+    }
 
     /// <summary>
     /// 拖拽排序：把 <paramref name="draggedMetricId"/> 移动到目标卡片的位置，并持久化新的顺序。
+    /// 仅在完整列表下允许排序，避免异常筛选态下改变未显示项的相对顺序。
     /// </summary>
     public async Task MoveCardAsync(string draggedMetricId, string targetMetricId)
     {
-        if (string.Equals(draggedMetricId, targetMetricId, StringComparison.Ordinal))
+        if (ShowAbnormalOnly || string.Equals(draggedMetricId, targetMetricId, StringComparison.Ordinal))
         {
             return;
         }
@@ -138,6 +200,10 @@ public partial class DashboardViewModel : ObservableObject
 
         Cards.Move(fromIndex, toIndex);
 
+        var dragged = _allCards[fromIndex];
+        _allCards.RemoveAt(fromIndex);
+        _allCards.Insert(toIndex, dragged);
+
         await _metricService
             .SaveSortOrdersAsync(Cards.Select(c => c.Metric.Id).ToList())
             .ConfigureAwait(true);
@@ -152,6 +218,17 @@ public partial class DashboardViewModel : ObservableObject
         }
 
         await _navigator.GoToMetricDetailAsync(card.Metric.Id).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task QuickRecordAsync(MetricCardViewModel? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        await _navigator.GoToRecordEntryAsync(card.Metric.Id).ConfigureAwait(true);
     }
 
     [RelayCommand]

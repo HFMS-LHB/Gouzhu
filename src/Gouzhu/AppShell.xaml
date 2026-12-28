@@ -2,6 +2,205 @@
 <Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
        xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
        x:Class="Gouzhu.AppShell"
-       FlyoutBehavior="Disabled"
-       Title="健康记录">
+       FlyoutBehavior="Flyout"
+       FlyoutWidth="248"
+       Title="苟住">
+
+    <!-- 侧边栏品牌头部 -->
+    <Shell.FlyoutHeader>
+        <Grid Padding="18,22,18,16"
+              RowDefinitions="Auto,Auto"
+              RowSpacing="14"
+              BackgroundColor="{AppThemeBinding Light={StaticResource LightSidebarBackground}, Dark={StaticResource DarkSidebarBackground}}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border WidthRequest="40"
+                        HeightRequest="40"
+                        Padding="0"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 12"
+                        VerticalOptions="Center">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#8B6FE0" Offset="0.0" />
+                            <GradientStop Color="#5A3FB0" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Path Data="M3 12 H7.5 L10.2 6.5 L13.8 17.5 L16.5 12 H21"
+                          Stroke="White"
+                          StrokeThickness="2.2"
+                          StrokeLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Aspect="Uniform"
+                          WidthRequest="22"
+                          HeightRequest="22"
+                          HorizontalOptions="Center"
+                          VerticalOptions="Center" />
+                </Border>
+
+                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                    <Label Text="苟住"
+                           FontSize="19"
+                           FontAttributes="Bold" />
+                    <Label Text="个人健康指标追踪"
+                           Style="{StaticResource TinyCaption}" />
+                </VerticalStackLayout>
+            </Grid>
+
+            <BoxView Grid.Row="1"
+                     HeightRequest="1"
+                     Color="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}" />
+        </Grid>
+    </Shell.FlyoutHeader>
+
+    <!-- 侧边栏导航项模板（矢量图标 + 选中高亮） -->
+    <Shell.ItemTemplate>
+        <DataTemplate x:DataType="BaseShellItem">
+            <Grid Padding="12,3">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal">
+                            <VisualState.Setters>
+                                <Setter TargetName="ItemSurface" Property="Border.BackgroundColor" Value="Transparent" />
+                                <Setter TargetName="ItemLabel" Property="Label.FontAttributes" Value="None" />
+                                <Setter TargetName="ItemLabel" Property="Label.TextColor"
+                                        Value="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}" />
+                                <Setter TargetName="ActiveBar" Property="BoxView.IsVisible" Value="False" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState x:Name="Selected">
+                            <VisualState.Setters>
+                                <Setter TargetName="ItemSurface" Property="Border.BackgroundColor"
+                                        Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark={StaticResource DarkPrimarySoft}}" />
+                                <Setter TargetName="ItemLabel" Property="Label.FontAttributes" Value="Bold" />
+                                <Setter TargetName="ItemLabel" Property="Label.TextColor"
+                                        Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}" />
+                                <Setter TargetName="ActiveBar" Property="BoxView.IsVisible" Value="True" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+
+                <Border x:Name="ItemSurface"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="12,11"
+                        MinimumHeightRequest="46"
+                        SemanticProperties.Description="{Binding Title}">
+                    <Grid ColumnDefinitions="Auto,22,*" ColumnSpacing="10">
+                        <!-- 左侧选中指示条 -->
+                        <BoxView x:Name="ActiveBar"
+                                 Grid.Column="0"
+                                 WidthRequest="3"
+                                 HeightRequest="18"
+                                 CornerRadius="2"
+                                 Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}"
+                                 VerticalOptions="Center"
+                                 IsVisible="False" />
+
+                        <!-- 矢量图标（按 Route 切换） -->
+                        <Grid Grid.Column="1" VerticalOptions="Center" HorizontalOptions="Center">
+                            <!-- 健康总览：脉搏折线 -->
+                            <Path Data="M2 12 H6.5 L9.5 5.5 L14 18.5 L17 12 H22"
+                                  Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}"
+                                  StrokeThickness="2"
+                                  StrokeLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Aspect="Uniform"
+                                  WidthRequest="19"
+                                  HeightRequest="19"
+                                  IsVisible="False">
+                                <Path.Triggers>
+                                    <DataTrigger TargetType="Path" Binding="{Binding Route}" Value="dashboard">
+                                        <Setter Property="IsVisible" Value="True" />
+                                    </DataTrigger>
+                                </Path.Triggers>
+                            </Path>
+
+                            <!-- 指标管理：四宫格 -->
+                            <Path Data="M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z"
+                                  Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}"
+                                  StrokeThickness="1.9"
+                                  StrokeLineJoin="Round"
+                                  Aspect="Uniform"
+                                  WidthRequest="18"
+                                  HeightRequest="18"
+                                  IsVisible="False">
+                                <Path.Triggers>
+                                    <DataTrigger TargetType="Path" Binding="{Binding Route}" Value="metrics">
+                                        <Setter Property="IsVisible" Value="True" />
+                                    </DataTrigger>
+                                </Path.Triggers>
+                            </Path>
+
+                            <!-- 设置：调节滑杆 -->
+                            <Path Data="M4 6 H20 M4 12 H20 M4 18 H20 M8 4 V8 M16 10 V14 M11 16 V20"
+                                  Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}"
+                                  StrokeThickness="1.9"
+                                  StrokeLineCap="Round"
+                                  Aspect="Uniform"
+                                  WidthRequest="18"
+                                  HeightRequest="18"
+                                  IsVisible="False">
+                                <Path.Triggers>
+                                    <DataTrigger TargetType="Path" Binding="{Binding Route}" Value="settings">
+                                        <Setter Property="IsVisible" Value="True" />
+                                    </DataTrigger>
+                                </Path.Triggers>
+                            </Path>
+                        </Grid>
+
+                        <Label x:Name="ItemLabel"
+                               Grid.Column="2"
+                               Text="{Binding Title}"
+                               FontSize="15"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </Shell.ItemTemplate>
+
+    <!-- 快捷菜单项模板（MAUI Shell 内部将其包装为 MenuShellItem/BaseShellItem，标题属性为 Title） -->
+    <Shell.MenuItemTemplate>
+        <DataTemplate x:DataType="BaseShellItem">
+            <Grid Padding="12,3">
+                <Border StrokeThickness="0"
+                        StrokeShape="RoundRectangle 12"
+                        Padding="15,11"
+                        MinimumHeightRequest="44"
+                        BackgroundColor="Transparent"
+                        SemanticProperties.Description="{Binding Title}">
+                    <Grid ColumnDefinitions="22,*" ColumnSpacing="10">
+                        <Path Data="M12 3 V14 M7.5 9.5 L12 14 L16.5 9.5 M4 17 V19 C4 20.1 4.9 21 6 21 H18 C19.1 21 20 20.1 20 19 V17"
+                              Stroke="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                              StrokeThickness="1.8"
+                              StrokeLineCap="Round"
+                              StrokeLineJoin="Round"
+                              Aspect="Uniform"
+                              WidthRequest="18"
+                              HeightRequest="18"
+                              HorizontalOptions="Center"
+                              VerticalOptions="Center" />
+                        <Label Grid.Column="1"
+                               Text="{Binding Title}"
+                               FontSize="14"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </Shell.MenuItemTemplate>
+
+    <!-- 侧边栏底部版本信息 -->
+    <Shell.FlyoutFooter>
+        <Grid Padding="18,12,18,18" RowDefinitions="Auto,Auto" RowSpacing="10">
+            <BoxView HeightRequest="1"
+                     Color="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}" />
+            <Label Grid.Row="1"
+                   x:Name="FooterVersionLabel"
+                   Style="{StaticResource TinyCaption}"
+                   Text="数据仅保存在本机" />
+        </Grid>
+    </Shell.FlyoutFooter>
 </Shell>

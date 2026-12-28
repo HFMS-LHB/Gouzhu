@@ -39,7 +39,7 @@ public sealed class MetricCardViewModel
         SecondaryText = latestRecord is null ? "--" : evaluator.FormatValue(latestRecord.Value2);
 
         AccentColor = ColorHelper.FromHex(metric.ColorHex);
-        AccentSoftColor = AccentColor.WithAlpha(0.12f);
+        AccentSoftColor = AccentColor.WithAlpha(0.14f);
 
         TimeText = latestRecord is null
             ? "暂无记录"
@@ -81,8 +81,10 @@ public sealed class MetricCardViewModel
 
     public string TimeText { get; }
 
-    /// <summary>卡片底部一行：记录时间 + 正常范围（窄屏时整体截断）。</summary>
-    public string FooterText => $"{TimeText} · {NormalRangeText}";
+    /// <summary>卡片底部一行：记录时间 + 正常范围。</summary>
+    public string FooterText => Metric.HasNormalRange
+        ? $"{TimeText} · {NormalRangeText}"
+        : TimeText;
 
     /// <summary>主值是否异常（数值超标 / 阳性 / 异常档位）。</summary>
     public bool IsPrimaryAbnormal =>
@@ -90,11 +92,21 @@ public sealed class MetricCardViewModel
 
     public bool IsSecondaryAbnormal => Abnormality.IsSecondaryAbnormal;
 
+    public bool IsAbnormal => Abnormality.IsAbnormal;
+
     public bool ShowArrow => Abnormality.IsAbnormal;
 
     public string ArrowGlyph => Abnormality.ArrowGlyph;
 
+    public string PrimaryArrowGlyph => Abnormality.PrimaryArrowGlyph;
+
+    public string SecondaryArrowGlyph => Abnormality.SecondaryArrowGlyph;
+
+    public string StatusLabel => Abnormality.StatusLabel;
+
     public string NormalRangeText => Metric.NormalRangeText;
+
+    public string NormalRangeDisplayText => Metric.NormalRangeDisplayText;
 
     public Color AccentColor { get; }
 

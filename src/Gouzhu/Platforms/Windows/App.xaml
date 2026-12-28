@@ -7,7 +7,7 @@
 
     <maui:MauiWinUIApplication.Resources>
         <ResourceDictionary>
-            <!-- 输入框统一由页面里的 Border 提供底色，这里去掉 WinUI 文本控件的聚焦/悬停边框与背景 -->
+            <!-- 输入框与日期/时间选择器统一由页面里的 InputBorder 提供底色与描边，去掉 WinUI 重复边框 -->
             <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
             <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
             <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
@@ -16,12 +16,37 @@
             <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
             <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
             <Thickness x:Key="TextControlBorderThemeThickness">0</Thickness>
+
             <SolidColorBrush x:Key="CalendarDatePickerBackground" Color="Transparent" />
             <SolidColorBrush x:Key="CalendarDatePickerBackgroundPointerOver" Color="Transparent" />
             <SolidColorBrush x:Key="CalendarDatePickerBackgroundFocused" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="CalendarDatePickerBorderBrushFocused" Color="Transparent" />
+            <Thickness x:Key="CalendarDatePickerBorderThemeThickness">0</Thickness>
+
+            <SolidColorBrush x:Key="TimePickerButtonBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBackgroundPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="TimePickerButtonBorderBrushPressed" Color="Transparent" />
+            <Thickness x:Key="TimePickerBorderThemeThickness">0</Thickness>
+
             <SolidColorBrush x:Key="ComboBoxBackground" Color="Transparent" />
             <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="Transparent" />
             <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="Transparent" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="Transparent" />
+
+            <!-- 侧边栏选中状态统一由 AppShell.ItemTemplate 的品牌紫胶囊呈现，去掉 WinUI 默认系统强调色竖条与灰框 -->
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#146C4FC4" />
+            <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#226C4FC4" />
         </ResourceDictionary>
     </maui:MauiWinUIApplication.Resources>
 

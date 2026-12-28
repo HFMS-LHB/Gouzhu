@@ -2,41 +2,55 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- 品牌色 -->
+    <!-- 品牌色（浅色/深色均满足 WCAG AA 对比度） -->
     <Color x:Key="Primary">#6C4FC4</Color>
     <Color x:Key="PrimaryDark">#5A3FB0</Color>
+    <Color x:Key="PrimaryPressed">#4E359B</Color>
     <Color x:Key="PrimaryLight">#8B6FE0</Color>
-    <Color x:Key="PrimarySoft">#EFEBFA</Color>
+    <Color x:Key="PrimaryTextDark">#B39BFF</Color>
+    <Color x:Key="PrimarySoft">#EFEBFB</Color>
+    <Color x:Key="DarkPrimarySoft">#2B2444</Color>
 
     <!-- 语义色 -->
-    <Color x:Key="Danger">#E5484D</Color>
-    <Color x:Key="DangerSoft">#FDECEC</Color>
-    <Color x:Key="Success">#38B77A</Color>
-    <Color x:Key="Warning">#F59E0B</Color>
+    <Color x:Key="Danger">#DC2626</Color>
+    <Color x:Key="DangerTextDark">#F87171</Color>
+    <Color x:Key="DangerSoft">#FEECEC</Color>
+    <Color x:Key="DarkDangerSoft">#3B1E22</Color>
+
+    <Color x:Key="Success">#16A34A</Color>
+    <Color x:Key="SuccessTextLight">#15803D</Color>
+    <Color x:Key="SuccessTextDark">#4ADE80</Color>
+    <Color x:Key="SuccessSoft">#E8F8EE</Color>
+    <Color x:Key="DarkSuccessSoft">#173425</Color>
+
+    <Color x:Key="Warning">#D97706</Color>
+    <Color x:Key="WarningDark">#FBBF24</Color>
+    <Color x:Key="WarningSoft">#FEF3C7</Color>
+    <Color x:Key="DarkWarningSoft">#3B2E16</Color>
 
     <!-- 浅色主题 -->
-    <Color x:Key="LightPageBackground">#F6F7FB</Color>
+    <Color x:Key="LightPageBackground">#F5F6FA</Color>
+    <Color x:Key="LightSidebarBackground">#FFFFFF</Color>
     <Color x:Key="LightCardBackground">#FFFFFF</Color>
-    <Color x:Key="LightCardBackgroundAlt">#F3F1FB</Color>
-    <Color x:Key="LightCardBorder">#E6E8F2</Color>
-    <Color x:Key="LightTextPrimary">#1F2333</Color>
-    <Color x:Key="LightTextSecondary">#8A8FA0</Color>
-    <Color x:Key="LightTextTertiary">#A9AEBC</Color>
-    <Color x:Key="LightDivider">#ECEEF4</Color>
-    <Color x:Key="LightInputBackground">#F7F8FC</Color>
+    <Color x:Key="LightCardBackgroundAlt">#F2F0FA</Color>
+    <Color x:Key="LightCardBorder">#E3E6F0</Color>
+    <Color x:Key="LightTextPrimary">#1A1D2B</Color>
+    <Color x:Key="LightTextSecondary">#596075</Color>
+    <Color x:Key="LightTextTertiary">#6D748B</Color>
+    <Color x:Key="LightDivider">#E5E8F0</Color>
+    <Color x:Key="LightInputBackground">#F4F5FA</Color>
 
     <!-- 深色主题 -->
-    <Color x:Key="DarkPageBackground">#14161D</Color>
-    <Color x:Key="DarkCardBackground">#1E212B</Color>
-    <Color x:Key="DarkCardBackgroundAlt">#262A36</Color>
-    <Color x:Key="DarkCardBorder">#2C3040</Color>
+    <Color x:Key="DarkPageBackground">#12141B</Color>
+    <Color x:Key="DarkSidebarBackground">#171A23</Color>
+    <Color x:Key="DarkCardBackground">#1C1F2A</Color>
+    <Color x:Key="DarkCardBackgroundAlt">#252938</Color>
+    <Color x:Key="DarkCardBorder">#2D3244</Color>
     <Color x:Key="DarkTextPrimary">#F3F4F8</Color>
-    <Color x:Key="DarkTextSecondary">#9BA2B5</Color>
-    <Color x:Key="DarkTextTertiary">#767D90</Color>
-    <Color x:Key="DarkDivider">#2A2E3B</Color>
-    <Color x:Key="DarkInputBackground">#191C24</Color>
-    <Color x:Key="DarkPrimarySoft">#2A2340</Color>
-    <Color x:Key="DarkDangerSoft">#3B2124</Color>
+    <Color x:Key="DarkTextSecondary">#A8AFBF</Color>
+    <Color x:Key="DarkTextTertiary">#8F97AB</Color>
+    <Color x:Key="DarkDivider">#2A2F40</Color>
+    <Color x:Key="DarkInputBackground">#171A23</Color>
 
     <Color x:Key="White">#FFFFFF</Color>
     <Color x:Key="Black">#000000</Color>

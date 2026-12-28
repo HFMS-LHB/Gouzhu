@@ -14,8 +14,15 @@ public sealed class MetricGroupCardViewModel
         Name = name;
         Count = items.Count;
 
-        var preview = string.Join("、", items.Take(3).Select(i => i.Name));
-        Preview = items.Count > 3 ? $"{preview} …" : preview;
+        if (items.Count == 0)
+        {
+            Preview = "暂无指标，点击进入添加";
+        }
+        else
+        {
+            var preview = string.Join("、", items.Take(3).Select(i => i.Name));
+            Preview = items.Count > 3 ? $"{preview} …" : preview;
+        }
     }
 
     /// <summary>分类 Id；null 表示"未分类"。</summary>
@@ -33,13 +40,15 @@ public sealed class MetricGroupCardViewModel
 }
 
 /// <summary>
-/// 指标管理首页：先展示分类卡片，点击后进入分类下的指标列表。
+/// 指标管理首页：支持按名称/单位实时搜索全部指标，以及展示所有分类（含新建空分类）并支持拖拽排序。
 /// </summary>
 public partial class MetricsViewModel : ObservableObject
 {
     private readonly IHealthMetricService _metricService;
     private readonly IMetricEvaluationService _evaluator;
     private readonly INavigator _navigator;
+
+    private readonly List<MetricCardViewModel> _allMetrics = new();
 
     public MetricsViewModel(
         IHealthMetricService metricService,
@@ -53,11 +62,31 @@ public partial class MetricsViewModel : ObservableObject
 
     public ObservableCollection<MetricGroupCardViewModel> GroupCards { get; } = new();
 
+    public ObservableCollection<MetricCardViewModel> SearchResults { get; } = new();
+
     [ObservableProperty]
     private bool _isBusy;
 
     [ObservableProperty]
     private bool _isEmpty = true;
+
+    [ObservableProperty]
+    private string _searchQuery = string.Empty;
+
+    [ObservableProperty]
+    private bool _isSearching;
+
+    [ObservableProperty]
+    private bool _hasNoSearchResults;
+
+    public bool ShowGroupGrid => !IsSearching;
+
+    partial void OnIsSearchingChanged(bool value) => OnPropertyChanged(nameof(ShowGroupGrid));
+
+    partial void OnSearchQueryChanged(string value)
+    {
+        ApplySearchFilter();
+    }
 
     public async Task LoadAsync()
     {
@@ -71,37 +100,81 @@ public partial class MetricsViewModel : ObservableObject
         {
             var groups = await _metricService.GetGroupsAsync().ConfigureAwait(true);
             var metrics = await _metricService.GetMetricsAsync().ConfigureAwait(true);
+            var latestRecords = await _metricService.GetLatestRecordsAsync(metrics.Select(m => m.Id)).ConfigureAwait(true);
+            var counts = await _metricService.GetRecordCountsAsync().ConfigureAwait(true);
 
-            var cards = metrics
-                .Select(m => new MetricCardViewModel(m, null, Models.AbnormalityResult.Normal, _evaluator))
-                .ToList();
+            _allMetrics.Clear();
+            foreach (var metric in metrics)
+            {
+                latestRecords.TryGetValue(metric.Id, out var latest);
+                var abnormality = latest is null
+                    ? Models.AbnormalityResult.Normal
+                    : _evaluator.CheckAbnormal(latest, metric);
+                counts.TryGetValue(metric.Id, out var count);
+
+                _allMetrics.Add(new MetricCardViewModel(metric, latest, abnormality, _evaluator)
+                {
+                    RecordCount = count
+                });
+            }
 
             GroupCards.Clear();
 
+            // 展示所有分类（包含刚刚新建但尚未添加指标的空分类，避免新建后"消失"）
             foreach (var group in groups)
             {
-                var items = cards
+                var items = _allMetrics
                     .Where(c => string.Equals(c.Metric.GroupId, group.Id, StringComparison.Ordinal))
                     .ToList();
 
-                if (items.Count > 0)
-                {
-                    GroupCards.Add(new MetricGroupCardViewModel(group.Id, group.Name, items));
-                }
+                GroupCards.Add(new MetricGroupCardViewModel(group.Id, group.Name, items));
             }
 
-            var ungrouped = cards.Where(c => string.IsNullOrEmpty(c.Metric.GroupId)).ToList();
+            var ungrouped = _allMetrics.Where(c => string.IsNullOrEmpty(c.Metric.GroupId)).ToList();
             if (ungrouped.Count > 0)
             {
                 GroupCards.Add(new MetricGroupCardViewModel(null, "未分类", ungrouped));
             }
 
-            IsEmpty = cards.Count == 0;
+            IsEmpty = GroupCards.Count == 0 && _allMetrics.Count == 0;
+            ApplySearchFilter();
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    private void ApplySearchFilter()
+    {
+        var query = SearchQuery?.Trim() ?? string.Empty;
+        IsSearching = query.Length > 0;
+
+        SearchResults.Clear();
+
+        if (!IsSearching)
+        {
+            HasNoSearchResults = false;
+            return;
+        }
+
+        foreach (var card in _allMetrics)
+        {
+            if (card.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || card.Unit.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || card.TypeName.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                SearchResults.Add(card);
+            }
+        }
+
+        HasNoSearchResults = SearchResults.Count == 0;
+    }
+
+    [RelayCommand]
+    private void ClearSearch()
+    {
+        SearchQuery = string.Empty;
     }
 
     [RelayCommand]
@@ -112,14 +185,6 @@ public partial class MetricsViewModel : ObservableObject
     {
         await _navigator.GoToGroupManageAsync().ConfigureAwait(true);
     }
-
-    /// <summary>手指向左滑 → 切到"设置"页。</summary>
-    [RelayCommand]
-    private Task SwipeLeftAsync() => _navigator.GoToTabAsync(2);
-
-    /// <summary>手指向右滑 → 切到"健康"页。</summary>
-    [RelayCommand]
-    private Task SwipeRightAsync() => _navigator.GoToTabAsync(0);
 
     [RelayCommand]
     private async Task AddAsync()
@@ -136,6 +201,40 @@ public partial class MetricsViewModel : ObservableObject
         }
 
         await _navigator.GoToGroupMetricsAsync(group.GroupId, group.Name).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task OpenMetricAsync(MetricCardViewModel? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        await _navigator.GoToMetricDetailAsync(card.Metric.Id).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task QuickRecordAsync(MetricCardViewModel? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        await _navigator.GoToRecordEntryAsync(card.Metric.Id).ConfigureAwait(true);
+    }
+
+    [RelayCommand]
+    private async Task ToggleFollowAsync(MetricCardViewModel? card)
+    {
+        if (card is null)
+        {
+            return;
+        }
+
+        await _metricService.SetFollowedAsync(card.Metric.Id, !card.IsFollowed).ConfigureAwait(true);
+        await LoadAsync().ConfigureAwait(true);
     }
 
     /// <summary>拖拽排序：把分类卡片拖到目标分类的位置，并持久化新顺序（"未分类"不参与）。</summary>

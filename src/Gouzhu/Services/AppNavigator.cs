@@ -11,9 +11,9 @@ public interface INavigator
 {
     Task GoToMetricDetailAsync(string metricId);
 
-    Task GoToMetricEditorAsync(string? metricId = null);
+    Task GoToMetricEditorAsync(string? metricId = null, string? defaultGroupId = null);
 
-    Task GoToRecordEntryAsync(string metricId);
+    Task GoToRecordEntryAsync(string metricId, string? recordId = null);
 
     Task GoToMetricsAsync();
 
@@ -23,7 +23,7 @@ public interface INavigator
 
     Task GoToBackupAsync();
 
-    /// <summary>切换到指定标签页（0=健康，1=指标，2=设置）。</summary>
+    /// <summary>切换到指定主导航页（0=健康，1=指标，2=设置）。</summary>
     Task GoToTabAsync(int tabIndex);
 
     Task GoBackAsync();
@@ -53,23 +53,23 @@ public class AppNavigator : INavigator
         await PushAsync(page).ConfigureAwait(true);
     }
 
-    public async Task GoToMetricEditorAsync(string? metricId = null)
+    public async Task GoToMetricEditorAsync(string? metricId = null, string? defaultGroupId = null)
     {
         var page = _services.GetRequiredService<MetricEditPage>();
         if (page.BindingContext is MetricEditViewModel viewModel)
         {
-            await viewModel.InitializeAsync(metricId).ConfigureAwait(true);
+            await viewModel.InitializeAsync(metricId, defaultGroupId).ConfigureAwait(true);
         }
 
         await PushAsync(page).ConfigureAwait(true);
     }
 
-    public async Task GoToRecordEntryAsync(string metricId)
+    public async Task GoToRecordEntryAsync(string metricId, string? recordId = null)
     {
         var page = _services.GetRequiredService<RecordEntryPage>();
         if (page.BindingContext is RecordEntryViewModel viewModel)
         {
-            await viewModel.InitializeAsync(metricId).ConfigureAwait(true);
+            await viewModel.InitializeAsync(metricId, recordId).ConfigureAwait(true);
         }
 
         await PushAsync(page).ConfigureAwait(true);

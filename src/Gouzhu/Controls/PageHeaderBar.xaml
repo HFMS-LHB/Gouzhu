@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Gouzhu.Controls.PageHeaderBar"
+             x:Name="HeaderRoot">
+
+    <Grid ColumnDefinitions="Auto,*,Auto"
+          ColumnSpacing="10"
+          MinimumHeightRequest="44">
+
+        <!-- 侧边栏菜单按钮：仅当侧边栏处于抽屉模式（非锁定）时显示 -->
+        <Border x:Name="MenuButton"
+                Grid.Column="0"
+                WidthRequest="44"
+                HeightRequest="44"
+                Padding="0"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 12"
+                Stroke="{AppThemeBinding Light={StaticResource LightCardBorder}, Dark={StaticResource DarkCardBorder}}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}"
+                VerticalOptions="Center"
+                SemanticProperties.Description="打开侧边导航菜单">
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnMenuTapped" />
+            </Border.GestureRecognizers>
+            <Path Data="M3 6 H21 M3 12 H21 M3 18 H15"
+                  Stroke="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}"
+                  StrokeThickness="2"
+                  StrokeLineCap="Round"
+                  Aspect="Uniform"
+                  WidthRequest="20"
+                  HeightRequest="16"
+                  HorizontalOptions="Center"
+                  VerticalOptions="Center" />
+        </Border>
+
+        <!-- 页面主标题 -->
+        <VerticalStackLayout Grid.Column="1"
+                             Spacing="2"
+                             VerticalOptions="Center">
+            <Label x:Name="TitleLabel"
+                   Style="{StaticResource PageTitle}"
+                   SemanticProperties.HeadingLevel="Level1"
+                   LineBreakMode="TailTruncation"
+                   MaxLines="1" />
+            <Label x:Name="SubtitleLabel"
+                   Style="{StaticResource TinyCaption}"
+                   IsVisible="False"
+                   LineBreakMode="TailTruncation"
+                   MaxLines="1" />
+        </VerticalStackLayout>
+
+        <!-- 右侧可选操作区 -->
+        <ContentPresenter x:Name="ActionHost"
+                          Grid.Column="2"
+                          VerticalOptions="Center" />
+    </Grid>
+</ContentView>

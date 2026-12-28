@@ -8,24 +8,30 @@
              Shell.TabBarIsVisible="False"
              Title="分类管理">
 
-    <Grid RowDefinitions="Auto,*" Padding="16,10,16,0" RowSpacing="10">
+    <Grid RowDefinitions="Auto,*"
+          Padding="16,12,16,0"
+          RowSpacing="12"
+          MaximumWidthRequest="720">
 
         <!-- 新建分类 -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <Border Style="{StaticResource InputBorder}" HeightRequest="42">
-                <Entry Text="{Binding NewGroupName}" Placeholder="新建分类，如：凝血功能" MaxLength="12" />
+            <Border Style="{StaticResource InputBorder}" HeightRequest="44">
+                <Entry Text="{Binding NewGroupName}"
+                       Placeholder="新建分类，如：凝血功能"
+                       MaxLength="12"
+                       SemanticProperties.Description="新分类名称" />
             </Border>
             <Button Grid.Column="1"
                     Text="新建"
-                    HeightRequest="42"
-                    Padding="16,0"
-                    FontSize="13"
+                    HeightRequest="44"
+                    Padding="18,0"
+                    FontSize="14"
                     CornerRadius="12"
                     Command="{Binding AddCommand}" />
         </Grid>
 
         <ScrollView Grid.Row="1">
-            <VerticalStackLayout Spacing="12" Padding="0,4,0,20">
+            <VerticalStackLayout Spacing="12" Padding="0,4,0,24">
 
                 <Label Text="用 ↑ ↓ 调整分类顺序（顺序会同步到指标管理首页）"
                        Style="{StaticResource TinyCaption}"
@@ -36,31 +42,37 @@
                         <DataTemplate x:DataType="vm:GroupRowViewModel">
                             <Border Style="{StaticResource CardBorder}" Padding="12">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                    <!-- 排序 -->
-                                    <VerticalStackLayout Grid.Column="0" Spacing="0" VerticalOptions="Center">
+                                    <!-- 排序按钮（提升触控面积到 38×38） -->
+                                    <HorizontalStackLayout Grid.Column="0" Spacing="6" VerticalOptions="Center">
                                         <Button Text="↑"
                                                 FontSize="15"
-                                                HeightRequest="26"
-                                                WidthRequest="32"
+                                                HeightRequest="38"
+                                                WidthRequest="38"
+                                                MinimumWidthRequest="38"
+                                                MinimumHeightRequest="38"
                                                 Padding="0"
-                                                CornerRadius="8"
-                                                BackgroundColor="Transparent"
-                                                TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                                                CornerRadius="10"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}"
+                                                TextColor="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}"
+                                                SemanticProperties.Description="上移分类"
                                                 Command="{Binding Source={x:Reference Root}, Path=BindingContext.MoveUpCommand}"
                                                 CommandParameter="{Binding .}" />
                                         <Button Text="↓"
                                                 FontSize="15"
-                                                HeightRequest="26"
-                                                WidthRequest="32"
+                                                HeightRequest="38"
+                                                WidthRequest="38"
+                                                MinimumWidthRequest="38"
+                                                MinimumHeightRequest="38"
                                                 Padding="0"
-                                                CornerRadius="8"
-                                                BackgroundColor="Transparent"
-                                                TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                                                CornerRadius="10"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}"
+                                                TextColor="{AppThemeBinding Light={StaticResource LightTextPrimary}, Dark={StaticResource DarkTextPrimary}}"
+                                                SemanticProperties.Description="下移分类"
                                                 Command="{Binding Source={x:Reference Root}, Path=BindingContext.MoveDownCommand}"
                                                 CommandParameter="{Binding .}" />
-                                    </VerticalStackLayout>
+                                    </HorizontalStackLayout>
 
-                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
                                         <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" />
                                         <Label Text="{Binding CountText}" Style="{StaticResource TinyCaption}" />
                                     </VerticalStackLayout>
@@ -71,8 +83,7 @@
                                                 Command="{Binding Source={x:Reference Root}, Path=BindingContext.RenameCommand}"
                                                 CommandParameter="{Binding .}" />
                                         <Button Text="删除"
-                                                Style="{StaticResource LinkButton}"
-                                                TextColor="{StaticResource Danger}"
+                                                Style="{StaticResource DangerLinkButton}"
                                                 Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteCommand}"
                                                 CommandParameter="{Binding .}" />
                                     </HorizontalStackLayout>

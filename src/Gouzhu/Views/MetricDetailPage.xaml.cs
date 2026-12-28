@@ -26,7 +26,7 @@ public partial class MetricDetailPage : ContentPage
         }
     }
 
-    /// <summary>纯视图行为：滚动到一定距离后显示"回到顶部"按钮。</summary>
+    /// <summary>纯视图行为：滚动到一定距离后显示"回到顶部"胶囊。</summary>
     private void OnDetailScrolled(object? sender, ScrolledEventArgs e)
     {
         BackToTopButton.IsVisible = e.ScrollY > 360;

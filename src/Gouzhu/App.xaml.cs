@@ -28,8 +28,8 @@ public partial class App : Application
         return new Window(shell)
         {
             Title = "苟住",
-            Width = 780,
-            Height = 660,
+            Width = 980,
+            Height = 700,
             MinimumWidth = 420,
             MinimumHeight = 560
         };

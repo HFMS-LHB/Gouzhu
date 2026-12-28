@@ -10,18 +10,54 @@
              Title="{Binding Title}">
 
     <ContentPage.ToolbarItems>
-        <ToolbarItem Text="编辑" Command="{Binding EditMetricCommand}" />
+        <ToolbarItem Text="编辑指标" Command="{Binding EditMetricCommand}" />
     </ContentPage.ToolbarItems>
 
     <Grid RowDefinitions="*,Auto">
 
         <ScrollView Grid.Row="0" x:Name="DetailScroll" Scrolled="OnDetailScrolled">
-            <VerticalStackLayout Padding="16,10,16,16" Spacing="12">
+            <VerticalStackLayout Padding="16,12,16,76"
+                                 Spacing="14"
+                                 MaximumWidthRequest="880"
+                                 HorizontalOptions="Fill">
 
-                <!-- 最新一次数据 -->
+                <!-- 最新一次数据（单值居中展示；双值分栏展示且独立标注方向箭头） -->
                 <Border Style="{StaticResource CardBorder}" Padding="18">
-                    <VerticalStackLayout Spacing="14">
-                        <Grid ColumnDefinitions="*,Auto,*">
+                    <VerticalStackLayout Spacing="12">
+
+                        <!-- 单数值 / 阴阳性 / 定性：完美居中 -->
+                        <VerticalStackLayout Spacing="6"
+                                             HorizontalOptions="Center"
+                                             IsVisible="{Binding IsSingleOrDiscrete}">
+                            <HorizontalStackLayout Spacing="5" HorizontalOptions="Center">
+                                <Label Text="{Binding PrimaryValueText}"
+                                       FontSize="36"
+                                       FontAttributes="Bold"
+                                       TextColor="{Binding AccentColor}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsPrimaryAbnormal}" Value="True">
+                                            <Setter Property="TextColor"
+                                                    Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                                <Label Text="{Binding UnitText}"
+                                       Style="{StaticResource CardUnit}"
+                                       FontSize="13"
+                                       VerticalOptions="End" />
+                                <Label Text="{Binding PrimaryArrowGlyph}"
+                                       IsVisible="{Binding IsPrimaryAbnormal}"
+                                       Style="{StaticResource ArrowLabel}"
+                                       FontSize="16"
+                                       VerticalOptions="End" />
+                            </HorizontalStackLayout>
+                            <Label Text="{Binding PrimaryCaption}"
+                                   Style="{StaticResource Caption}"
+                                   HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+
+                        <!-- 双数值：左右对称分栏 -->
+                        <Grid ColumnDefinitions="*,Auto,*" IsVisible="{Binding IsDual}">
                             <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
                                 <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
                                     <Label Text="{Binding PrimaryValueText}"
@@ -30,7 +66,8 @@
                                            TextColor="{Binding AccentColor}">
                                         <Label.Triggers>
                                             <DataTrigger TargetType="Label" Binding="{Binding IsPrimaryAbnormal}" Value="True">
-                                                <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                                <Setter Property="TextColor"
+                                                        Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
                                             </DataTrigger>
                                         </Label.Triggers>
                                     </Label>
@@ -38,9 +75,10 @@
                                            Style="{StaticResource CardUnit}"
                                            FontSize="12"
                                            VerticalOptions="End" />
-                                    <Label Text="{Binding ArrowGlyph}"
+                                    <Label Text="{Binding PrimaryArrowGlyph}"
                                            IsVisible="{Binding IsPrimaryAbnormal}"
                                            Style="{StaticResource ArrowLabel}"
+                                           FontSize="15"
                                            VerticalOptions="End" />
                                 </HorizontalStackLayout>
                                 <Label Text="{Binding PrimaryCaption}"
@@ -52,10 +90,9 @@
                                      WidthRequest="1"
                                      HeightRequest="44"
                                      Color="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}"
-                                     VerticalOptions="Center"
-                                     IsVisible="{Binding IsDual}" />
+                                     VerticalOptions="Center" />
 
-                            <VerticalStackLayout Grid.Column="2" Spacing="6" IsVisible="{Binding IsDual}">
+                            <VerticalStackLayout Grid.Column="2" Spacing="6" HorizontalOptions="Center">
                                 <HorizontalStackLayout Spacing="4" HorizontalOptions="Center">
                                     <Label Text="{Binding SecondaryValueText}"
                                            FontSize="34"
@@ -63,7 +100,8 @@
                                            TextColor="{Binding SecondaryAccentColor}">
                                         <Label.Triggers>
                                             <DataTrigger TargetType="Label" Binding="{Binding IsSecondaryAbnormal}" Value="True">
-                                                <Setter Property="TextColor" Value="{StaticResource Danger}" />
+                                                <Setter Property="TextColor"
+                                                        Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
                                             </DataTrigger>
                                         </Label.Triggers>
                                     </Label>
@@ -71,9 +109,10 @@
                                            Style="{StaticResource CardUnit}"
                                            FontSize="12"
                                            VerticalOptions="End" />
-                                    <Label Text="{Binding ArrowGlyph}"
+                                    <Label Text="{Binding SecondaryArrowGlyph}"
                                            IsVisible="{Binding IsSecondaryAbnormal}"
                                            Style="{StaticResource ArrowLabel}"
+                                           FontSize="15"
                                            VerticalOptions="End" />
                                 </HorizontalStackLayout>
                                 <Label Text="{Binding SecondaryCaption}"
@@ -82,41 +121,190 @@
                             </VerticalStackLayout>
                         </Grid>
 
-                        <Label Text="{Binding LatestTimeText}"
-                               Style="{StaticResource TinyCaption}"
-                               HorizontalTextAlignment="Center" />
+                        <!-- 最新时间 + 状态徽章（不仅靠颜色传达状态） -->
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                            <Border IsVisible="{Binding HasLatestRecord}"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 8"
+                                    Padding="8,3"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SuccessSoft}, Dark={StaticResource DarkSuccessSoft}}">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsAbnormal}" Value="True">
+                                        <Setter Property="BackgroundColor"
+                                                Value="{AppThemeBinding Light={StaticResource DangerSoft}, Dark={StaticResource DarkDangerSoft}}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="{Binding LatestStatusLabel}"
+                                       FontSize="11"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource SuccessTextLight}, Dark={StaticResource SuccessTextDark}}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsAbnormal}" Value="True">
+                                            <Setter Property="TextColor"
+                                                    Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+
+                            <Label Text="{Binding LatestTimeText}"
+                                   Style="{StaticResource TinyCaption}"
+                                   VerticalOptions="Center" />
+                        </HorizontalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- 趋势图 -->
+                <!-- 趋势图卡片 -->
                 <Border Style="{StaticResource CardBorder}" Padding="16">
-                    <VerticalStackLayout Spacing="10">
-                        <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <Label Text="{Binding ChartTitle}" Style="{StaticResource SectionTitle}" />
                             <Label Grid.Column="1"
-                                   Text="{Binding NormalRangeText, StringFormat='正常范围 {0}'}"
+                                   Text="{Binding NormalRangeDisplayText}"
                                    Style="{StaticResource TinyCaption}"
                                    VerticalOptions="Center" />
                         </Grid>
 
-                        <!-- 日期区间 -->
-                        <HorizontalStackLayout Spacing="6">
-                            <Label Text="日期" Style="{StaticResource Caption}" VerticalOptions="Center" />
-                            <Border Style="{StaticResource InputBorder}" Padding="8,0" HeightRequest="34">
-                                <DatePicker Date="{Binding FromDate}" Format="yyyy-MM-dd" FontSize="12" />
+                        <!-- 快捷时间区间胶囊（点击即刷新） -->
+                        <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                            <Border Margin="0,0,6,6" Padding="11,6" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTimeRangeCommand}" CommandParameter="7d" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsRange7D}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="7天" FontSize="12">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsRange7D}" Value="True">
+                                            <Setter Property="TextColor" Value="White" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
                             </Border>
-                            <Label Text="至" Style="{StaticResource Caption}" VerticalOptions="Center" />
-                            <Border Style="{StaticResource InputBorder}" Padding="8,0" HeightRequest="34">
-                                <DatePicker Date="{Binding ToDate}" Format="yyyy-MM-dd" FontSize="12" />
+
+                            <Border Margin="0,0,6,6" Padding="11,6" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTimeRangeCommand}" CommandParameter="30d" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsRange30D}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="30天" FontSize="12">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsRange30D}" Value="True">
+                                            <Setter Property="TextColor" Value="White" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
                             </Border>
-                            <Button Text="刷新"
-                                    Style="{StaticResource LinkButton}"
-                                    Command="{Binding RefreshCommand}"
-                                    VerticalOptions="Center" />
-                        </HorizontalStackLayout>
+
+                            <Border Margin="0,0,6,6" Padding="11,6" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTimeRangeCommand}" CommandParameter="90d" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsRange90D}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="90天" FontSize="12">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsRange90D}" Value="True">
+                                            <Setter Property="TextColor" Value="White" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+
+                            <Border Margin="0,0,6,6" Padding="11,6" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTimeRangeCommand}" CommandParameter="1y" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsRange1Y}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="1年" FontSize="12">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsRange1Y}" Value="True">
+                                            <Setter Property="TextColor" Value="White" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+
+                            <Border Margin="0,0,6,6" Padding="11,6" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTimeRangeCommand}" CommandParameter="all" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsRangeAll}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="全部" FontSize="12">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsRangeAll}" Value="True">
+                                            <Setter Property="TextColor" Value="White" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+
+                            <Border Margin="0,0,0,6" Padding="11,6" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectTimeRangeCommand}" CommandParameter="custom" />
+                                </Border.GestureRecognizers>
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsRangeCustom}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Label Text="自定义" FontSize="12">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding IsRangeCustom}" Value="True">
+                                            <Setter Property="TextColor" Value="White" />
+                                            <Setter Property="FontAttributes" Value="Bold" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+                            </Border>
+                        </FlexLayout>
+
+                        <!-- 自定义日期区间（等宽自适应，窄屏不溢出，选择后自动刷新） -->
+                        <Grid ColumnDefinitions="*,Auto,*"
+                              ColumnSpacing="8"
+                              IsVisible="{Binding IsCustomRange}">
+                            <Border Style="{StaticResource InputBorder}" Padding="8,0" MinimumHeightRequest="38">
+                                <DatePicker Date="{Binding FromDate}" Format="yyyy-MM-dd" FontSize="13" />
+                            </Border>
+                            <Label Grid.Column="1" Text="至" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                            <Border Grid.Column="2" Style="{StaticResource InputBorder}" Padding="8,0" MinimumHeightRequest="38">
+                                <DatePicker Date="{Binding ToDate}" Format="yyyy-MM-dd" FontSize="13" />
+                            </Border>
+                        </Grid>
 
                         <!-- 图例 -->
-                        <HorizontalStackLayout Spacing="16" BindableLayout.ItemsSource="{Binding LegendItems}">
+                        <HorizontalStackLayout Spacing="16"
+                                               IsVisible="{Binding HasRecords}"
+                                               BindableLayout.ItemsSource="{Binding LegendItems}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="vm:LegendItemViewModel">
                                     <HorizontalStackLayout Spacing="5">
@@ -130,59 +318,101 @@
                             </BindableLayout.ItemTemplate>
                         </HorizontalStackLayout>
 
-                        <Label Text="{Binding ChartAxisTitle}" Style="{StaticResource TinyCaption}" />
+                        <Label Text="{Binding ChartAxisTitle}"
+                               Style="{StaticResource TinyCaption}"
+                               IsVisible="{Binding ShowChartAxisTitle}" />
                         <Label Text="{Binding ChartHint}"
                                Style="{StaticResource TinyCaption}"
                                IsVisible="{Binding ShowChartHint}" />
 
-                        <lvc:CartesianChart HeightRequest="230"
+                        <!-- 有数据时展示图表，空数据时展示简洁空态 -->
+                        <lvc:CartesianChart HeightRequest="236"
+                                            IsVisible="{Binding HasRecords}"
                                             Series="{Binding Series}"
                                             XAxes="{Binding XAxes}"
                                             YAxes="{Binding YAxes}"
+                                            Sections="{Binding Sections}"
                                             TooltipPosition="Top"
                                             TooltipTextSize="12"
                                             TooltipTextPaint="{Binding TooltipTextPaint}"
                                             TooltipBackgroundPaint="{Binding TooltipBackgroundPaint}"
                                             LegendPosition="Hidden"
                                             ZoomMode="None" />
+
+                        <VerticalStackLayout Spacing="8"
+                                             Padding="16,28"
+                                             HorizontalOptions="Center"
+                                             IsVisible="{Binding IsEmptyRecords}">
+                            <Label Text="当前时间范围内暂无数据点"
+                                   Style="{StaticResource Caption}"
+                                   HorizontalTextAlignment="Center" />
+                            <Label Text="可切换上方时间范围，或点击下方按钮记录新数据"
+                                   Style="{StaticResource TinyCaption}"
+                                   HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- 历史记录标题 -->
-                <Grid ColumnDefinitions="*,Auto" Padding="4,8,4,0" ColumnSpacing="10">
-                    <Label Text="历史记录" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
-                    <HorizontalStackLayout Grid.Column="1" Spacing="10" VerticalOptions="Center">
+                <!-- 历史记录标题 + 异常筛选 + 展开/收起 -->
+                <Grid ColumnDefinitions="*,Auto" Padding="4,6,4,0" ColumnSpacing="8">
+                    <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                        <Label Text="历史记录" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
                         <Label Text="{Binding RecordCountText}"
                                Style="{StaticResource Caption}"
                                VerticalOptions="Center" />
-                        <Border BackgroundColor="Transparent"
-                                Padding="4,2"
-                                IsVisible="{Binding ShowHistoryToggle}">
+                    </HorizontalStackLayout>
+
+                    <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                        <!-- 仅看异常筛选 -->
+                        <Border IsVisible="{Binding HasAbnormalInRange}"
+                                StrokeThickness="0"
+                                StrokeShape="RoundRectangle 8"
+                                Padding="10,5"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource DangerSoft}, Dark={StaticResource DarkDangerSoft}}">
                             <Border.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding ToggleHistoryCommand}" />
+                                <TapGestureRecognizer Command="{Binding ToggleAbnormalHistoryCommand}" />
                             </Border.GestureRecognizers>
-                            <Label Text="{Binding HistoryToggleText}"
-                                   FontSize="13"
-                                   TextColor="{StaticResource Primary}"
-                                   VerticalOptions="Center" />
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding FilterAbnormalHistory}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{StaticResource Danger}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Label Text="{Binding AbnormalFilterText}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding FilterAbnormalHistory}" Value="True">
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
                         </Border>
+
+                        <Button Text="{Binding HistoryToggleText}"
+                                Style="{StaticResource LinkButton}"
+                                HeightRequest="34"
+                                MinimumHeightRequest="34"
+                                Padding="8,0"
+                                IsVisible="{Binding ShowHistoryToggle}"
+                                Command="{Binding ToggleHistoryCommand}" />
                     </HorizontalStackLayout>
                 </Grid>
 
                 <!-- 空状态 -->
-                <VerticalStackLayout Spacing="10" Padding="24,24" HorizontalOptions="Center" IsVisible="{Binding IsEmptyRecords}">
+                <VerticalStackLayout Spacing="10" Padding="24,18" HorizontalOptions="Center" IsVisible="{Binding IsEmptyRecords}">
                     <Label Text="所选区间内还没有记录" Style="{StaticResource Caption}" HorizontalTextAlignment="Center" />
                     <Button Text="记录第一条数据" WidthRequest="180" Command="{Binding AddRecordCommand}" />
                 </VerticalStackLayout>
 
-                <!-- 时间轴（按日期分组） -->
-                <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding RecordGroups}">
+                <!-- 时间轴（按日期分组，每条记录支持点击或按钮「编辑」及「删除」） -->
+                <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding RecordGroups}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="vm:RecordDayGroupViewModel">
-                            <VerticalStackLayout Spacing="2">
+                            <VerticalStackLayout Spacing="4">
 
                                 <!-- 日期分组头 + 时间轴圆点 -->
-                                <Grid ColumnDefinitions="20,*" ColumnSpacing="8" Padding="2,10,2,4">
+                                <Grid ColumnDefinitions="18,*" ColumnSpacing="8" Padding="2,10,2,2">
                                     <Ellipse WidthRequest="9"
                                              HeightRequest="9"
                                              Fill="{Binding Source={x:Reference Root}, Path=BindingContext.AccentColor}"
@@ -195,45 +425,97 @@
                                 </Grid>
 
                                 <!-- 当天记录 -->
-                                <VerticalStackLayout Spacing="0" BindableLayout.ItemsSource="{Binding .}">
+                                <VerticalStackLayout Spacing="6" BindableLayout.ItemsSource="{Binding .}">
                                     <BindableLayout.ItemTemplate>
                                         <DataTemplate x:DataType="vm:RecordItemViewModel">
-                                            <Grid ColumnDefinitions="20,*,Auto" ColumnSpacing="8" Padding="2,0,2,4">
+                                            <Grid ColumnDefinitions="18,*" ColumnSpacing="8" Padding="2,0">
                                                 <BoxView Grid.Column="0"
                                                          WidthRequest="1.5"
                                                          Color="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}"
                                                          HorizontalOptions="Center"
                                                          VerticalOptions="Fill" />
 
-                                                <VerticalStackLayout Grid.Column="1" Spacing="3" Padding="0,2,0,8">
-                                                    <HorizontalStackLayout Spacing="8">
-                                                        <Label Text="{Binding TimeText}"
-                                                               Style="{StaticResource Caption}"
-                                                               WidthRequest="42"
-                                                               VerticalOptions="Start" />
-                                                        <Label Text="{Binding ValueText}" FontSize="14" LineBreakMode="WordWrap">
-                                                            <Label.Triggers>
-                                                                <DataTrigger TargetType="Label" Binding="{Binding IsAbnormal}" Value="True">
-                                                                    <Setter Property="TextColor" Value="{StaticResource Danger}" />
-                                                                </DataTrigger>
-                                                            </Label.Triggers>
-                                                        </Label>
-                                                    </HorizontalStackLayout>
-                                                    <Label Text="{Binding Note}"
-                                                           IsVisible="{Binding HasNote}"
-                                                           Style="{StaticResource TinyCaption}"
-                                                           Margin="50,0,0,0" />
-                                                </VerticalStackLayout>
-
-                                                <Border Grid.Column="2"
-                                                        BackgroundColor="Transparent"
-                                                        Padding="8,2"
-                                                        VerticalOptions="Start">
+                                                <Border Grid.Column="1"
+                                                        Style="{StaticResource CardBorder}"
+                                                        Padding="12,10"
+                                                        StrokeShape="RoundRectangle 14">
                                                     <Border.GestureRecognizers>
-                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteRecordCommand}"
+                                                        <TapGestureRecognizer Command="{Binding Source={x:Reference Root}, Path=BindingContext.EditRecordCommand}"
                                                                               CommandParameter="{Binding .}" />
                                                     </Border.GestureRecognizers>
-                                                    <Label Text="删除" FontSize="13" TextColor="{StaticResource Danger}" />
+
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
+                                                            <HorizontalStackLayout Spacing="8">
+                                                                <Label Text="{Binding TimeText}"
+                                                                       Style="{StaticResource Caption}"
+                                                                       WidthRequest="42"
+                                                                       VerticalOptions="Center" />
+
+                                                                <!-- 主值行 -->
+                                                                <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                                                                    <Label Text="{Binding PrimaryLineText}"
+                                                                           FontSize="14"
+                                                                           FontAttributes="Bold">
+                                                                        <Label.Triggers>
+                                                                            <DataTrigger TargetType="Label" Binding="{Binding IsPrimaryAbnormal}" Value="True">
+                                                                                <Setter Property="TextColor"
+                                                                                        Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                                                                            </DataTrigger>
+                                                                        </Label.Triggers>
+                                                                    </Label>
+                                                                    <Label Text="{Binding PrimaryArrowGlyph}"
+                                                                           IsVisible="{Binding IsPrimaryAbnormal}"
+                                                                           FontSize="13"
+                                                                           FontAttributes="Bold"
+                                                                           TextColor="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                                                                </HorizontalStackLayout>
+                                                            </HorizontalStackLayout>
+
+                                                            <!-- 双数值第二行（仅第二值异常时标红） -->
+                                                            <HorizontalStackLayout Spacing="4"
+                                                                                   Margin="50,0,0,0"
+                                                                                   IsVisible="{Binding IsDual}">
+                                                                <Label Text="{Binding SecondaryLineText}" FontSize="14">
+                                                                    <Label.Triggers>
+                                                                        <DataTrigger TargetType="Label" Binding="{Binding IsSecondaryAbnormal}" Value="True">
+                                                                            <Setter Property="TextColor"
+                                                                                    Value="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                                                                            <Setter Property="FontAttributes" Value="Bold" />
+                                                                        </DataTrigger>
+                                                                    </Label.Triggers>
+                                                                </Label>
+                                                                <Label Text="{Binding SecondaryArrowGlyph}"
+                                                                       IsVisible="{Binding IsSecondaryAbnormal}"
+                                                                       FontSize="13"
+                                                                       FontAttributes="Bold"
+                                                                       TextColor="{AppThemeBinding Light={StaticResource Danger}, Dark={StaticResource DangerTextDark}}" />
+                                                            </HorizontalStackLayout>
+
+                                                            <Label Text="{Binding Note}"
+                                                                   IsVisible="{Binding HasNote}"
+                                                                   Style="{StaticResource TinyCaption}"
+                                                                   Margin="50,0,0,0" />
+                                                        </VerticalStackLayout>
+
+                                                        <!-- 清晰可点操作：编辑 + 删除（独立按钮，触摸目标充足） -->
+                                                        <HorizontalStackLayout Grid.Column="1"
+                                                                               Spacing="4"
+                                                                               VerticalOptions="Center">
+                                                            <Button Text="编辑"
+                                                                    Style="{StaticResource LinkButton}"
+                                                                    HeightRequest="38"
+                                                                    Padding="10,0"
+                                                                    Command="{Binding Source={x:Reference Root}, Path=BindingContext.EditRecordCommand}"
+                                                                    CommandParameter="{Binding .}" />
+                                                            <Button Text="删除"
+                                                                    Style="{StaticResource DangerLinkButton}"
+                                                                    HeightRequest="38"
+                                                                    Padding="10,0"
+                                                                    Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteRecordCommand}"
+                                                                    CommandParameter="{Binding .}" />
+                                                        </HorizontalStackLayout>
+                                                    </Grid>
                                                 </Border>
                                             </Grid>
                                         </DataTemplate>
@@ -245,32 +527,25 @@
                 </VerticalStackLayout>
 
                 <!-- 展开状态下，列表底部也可以直接收起 -->
-                <Border BackgroundColor="Transparent"
-                        Padding="0,10,0,0"
-                        IsVisible="{Binding CanCollapseAtBottom}">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding ToggleHistoryCommand}" />
-                    </Border.GestureRecognizers>
-                    <Label Text="收起历史记录"
-                           FontSize="13"
-                           TextColor="{StaticResource Primary}"
-                           HorizontalTextAlignment="Center" />
-                </Border>
+                <Button Text="收起历史记录"
+                        Style="{StaticResource LinkButton}"
+                        HorizontalOptions="Center"
+                        IsVisible="{Binding CanCollapseAtBottom}"
+                        Command="{Binding ToggleHistoryCommand}" />
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- 向下滚动后出现"回到顶部"按钮，避免长列表要滚很久才能回到顶部 -->
+        <!-- 底部居中胶囊「↑ 回到顶部」：永不遮挡右侧的编辑/删除按钮 -->
         <Button x:Name="BackToTopButton"
                 Grid.Row="0"
-                Text="↑"
-                FontSize="18"
-                CornerRadius="22"
-                WidthRequest="44"
-                HeightRequest="44"
-                Padding="0"
-                HorizontalOptions="End"
+                Text="↑ 回到顶部"
+                FontSize="12"
+                CornerRadius="18"
+                HeightRequest="36"
+                Padding="14,0"
+                HorizontalOptions="Center"
                 VerticalOptions="End"
-                Margin="0,0,16,16"
+                Margin="0,0,0,12"
                 IsVisible="False"
                 Clicked="OnBackToTopClicked" />
 
@@ -279,7 +554,9 @@
                 Padding="16,10,16,16"
                 StrokeThickness="0"
                 BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackground}, Dark={StaticResource DarkCardBackground}}">
-            <Button Text="{Binding RecordButtonText}" Command="{Binding AddRecordCommand}" />
+            <Button Text="{Binding RecordButtonText}"
+                    MaximumWidthRequest="880"
+                    Command="{Binding AddRecordCommand}" />
         </Border>
     </Grid>
 </ContentPage>

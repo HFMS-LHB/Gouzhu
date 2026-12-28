@@ -1,4 +1,3 @@
-using Gouzhu.Services;
 using Gouzhu.ViewModels;
 
 namespace Gouzhu.Views;
@@ -12,10 +11,6 @@ public partial class DashboardPage : ContentPage
     {
         InitializeComponent();
         BindingContext = _viewModel = viewModel;
-
-        // 只给非滚动/非拖拽区域挂滑动切换，卡片区域保留滚动与拖拽排序
-        SwipeTabGestures.Attach(SummaryCard, _viewModel.SwipeLeftCommand, _viewModel.SwipeRightCommand);
-        SwipeTabGestures.Attach(MetricsHeader, _viewModel.SwipeLeftCommand, _viewModel.SwipeRightCommand);
     }
 
     protected override async void OnAppearing()
@@ -29,6 +24,30 @@ public partial class DashboardPage : ContentPage
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"加载仪表盘失败: {ex}");
+        }
+    }
+
+    /// <summary>纯视图布局：根据页面宽度自适应卡片列数。</summary>
+    protected override void OnSizeAllocated(double width, double height)
+    {
+        base.OnSizeAllocated(width, height);
+
+        if (width <= 0)
+        {
+            return;
+        }
+
+        var targetSpan = width switch
+        {
+            < 350 => 1,
+            < 860 => 2,
+            < 1180 => 3,
+            _ => 4
+        };
+
+        if (CardsGridLayout.Span != targetSpan)
+        {
+            CardsGridLayout.Span = targetSpan;
         }
     }
 
@@ -70,4 +89,3 @@ public partial class DashboardPage : ContentPage
         await _viewModel.MoveCardAsync(draggedId, target.Metric.Id);
     }
 }
-

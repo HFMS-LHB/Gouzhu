@@ -59,7 +59,7 @@ public partial class MetricEditViewModel : ObservableObject
 {
     private static readonly string[] PaletteHex =
     {
-        "#6C4FC4", "#3D7EFF", "#0F9D86", "#38B77A", "#F59E0B", "#E5484D", "#DB2777", "#64748B"
+        "#6C4FC4", "#3D7EFF", "#0F9D86", "#16A34A", "#D97706", "#DC2626", "#DB2777", "#64748B"
     };
 
     private readonly IHealthMetricService _metricService;
@@ -67,6 +67,8 @@ public partial class MetricEditViewModel : ObservableObject
     private readonly IDialogService _dialogService;
 
     private HealthMetric? _existing;
+    private MetricType _originalType = MetricType.SingleNumeric;
+    private bool _suppressCategoryRebuild;
 
     public MetricEditViewModel(
         IHealthMetricService metricService,
@@ -169,13 +171,23 @@ public partial class MetricEditViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
-    public async Task InitializeAsync(string? metricId)
+    public bool IsNotBusy => !IsBusy;
+
+    /// <summary>编辑已有指标且切换了指标类型时提醒用户历史记录格式差异。</summary>
+    public bool ShowTypeChangeWarning => IsEditing && MetricType != _originalType;
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(IsNotBusy));
+
+    partial void OnIsEditingChanged(bool value) => OnPropertyChanged(nameof(ShowTypeChangeWarning));
+
+    public async Task InitializeAsync(string? metricId, string? defaultGroupId = null)
     {
-        await LoadGroupsAsync().ConfigureAwait(true);
+        await LoadGroupsAsync(defaultGroupId).ConfigureAwait(true);
 
         if (string.IsNullOrWhiteSpace(metricId))
         {
             _existing = null;
+            _originalType = MetricType.SingleNumeric;
             IsEditing = false;
             PageTitle = "新建指标";
             ApplyColor(ColorHelper.DefaultAccent);
@@ -189,6 +201,7 @@ public partial class MetricEditViewModel : ObservableObject
         }
 
         _existing = metric;
+        _originalType = metric.Type;
         IsEditing = true;
         PageTitle = "编辑指标";
 
@@ -207,12 +220,17 @@ public partial class MetricEditViewModel : ObservableObject
 
         if (metric.Type == MetricType.Categorical && metric.Categories.Count > 0)
         {
+            _suppressCategoryRebuild = true;
             CategoriesText = string.Join(",", metric.Categories.Select(c => c.Label));
+            IsNPlusUsed = MetricCategorySerializer.ContainsPlusToken(CategoriesText);
+            _suppressCategoryRebuild = false;
             RebuildCategoryEditors(metric.Categories);
         }
+
+        OnPropertyChanged(nameof(ShowTypeChangeWarning));
     }
 
-    private async Task LoadGroupsAsync()
+    private async Task LoadGroupsAsync(string? defaultGroupId)
     {
         var groups = await _metricService.GetGroupsAsync().ConfigureAwait(true);
 
@@ -220,6 +238,12 @@ public partial class MetricEditViewModel : ObservableObject
         foreach (var group in groups)
         {
             Groups.Add(new GroupOptionViewModel(group));
+        }
+
+        if (!string.IsNullOrWhiteSpace(defaultGroupId) && Groups.Any(g => g.Id == defaultGroupId))
+        {
+            SelectGroupById(defaultGroupId);
+            return;
         }
 
         if (string.IsNullOrEmpty(SelectedGroupId))
@@ -300,22 +324,27 @@ public partial class MetricEditViewModel : ObservableObject
         IsDualType = value == MetricType.DualNumeric;
         IsBooleanType = value == MetricType.Boolean;
         IsCategoricalType = value == MetricType.Categorical;
+        OnPropertyChanged(nameof(ShowTypeChangeWarning));
 
         if (value == MetricType.Categorical && CategoryEditors.Count == 0)
         {
-            RebuildCategoryEditors();
+            RebuildCategoryEditors(markRestAbnormal: true);
         }
     }
 
     partial void OnCategoriesTextChanged(string value)
     {
         IsNPlusUsed = MetricCategorySerializer.ContainsPlusToken(value);
-        RebuildCategoryEditors();
+
+        if (!_suppressCategoryRebuild)
+        {
+            RebuildCategoryEditors();
+        }
     }
 
     partial void OnMaxPlusLevelTextChanged(string value)
     {
-        if (IsCategoricalType)
+        if (IsCategoricalType && !_suppressCategoryRebuild)
         {
             RebuildCategoryEditors();
         }
@@ -327,18 +356,45 @@ public partial class MetricEditViewModel : ObservableObject
             ? value
             : MetricCategorySerializer.DefaultMaxPlusLevel;
 
-    /// <summary>根据档位文本重建编辑项（保留已有的异常标记）。</summary>
-    private void RebuildCategoryEditors(IReadOnlyList<MetricCategory>? source = null)
+    /// <summary>
+    /// 根据档位文本重建编辑项，优先保留用户已经设置的异常标记；
+    /// 套用模板时默认把第 1 档作为正常、其余档位标记为异常。
+    /// </summary>
+    private void RebuildCategoryEditors(IReadOnlyList<MetricCategory>? source = null, bool markRestAbnormal = false)
     {
+        var previousFlags = CategoryEditors.ToDictionary(
+            e => e.Label,
+            e => e.IsAbnormal,
+            StringComparer.OrdinalIgnoreCase);
+
         var parsed = MetricCategorySerializer.ParseLabels(CategoriesText, GetMaxPlusLevel());
 
         CategoryEditors.Clear();
 
-        foreach (var category in parsed)
+        for (var i = 0; i < parsed.Count; i++)
         {
-            var abnormal = source?.FirstOrDefault(s =>
-                                string.Equals(s.Label, category.Label, StringComparison.OrdinalIgnoreCase))?.IsAbnormal
-                            ?? category.IsAbnormal;
+            var category = parsed[i];
+            bool abnormal;
+
+            if (source is not null)
+            {
+                abnormal = source.FirstOrDefault(s =>
+                    string.Equals(s.Label, category.Label, StringComparison.OrdinalIgnoreCase))?.IsAbnormal
+                    ?? category.IsAbnormal;
+            }
+            else if (markRestAbnormal)
+            {
+                abnormal = i > 0;
+            }
+            else if (previousFlags.TryGetValue(category.Label, out var preserved))
+            {
+                abnormal = preserved;
+            }
+            else
+            {
+                // 新展开的加号档位（如 5+）默认标记为异常，更符合检验单直觉
+                abnormal = category.Label.EndsWith("+", StringComparison.Ordinal);
+            }
 
             CategoryEditors.Add(new CategoryEditorViewModel
             {
@@ -348,17 +404,24 @@ public partial class MetricEditViewModel : ObservableObject
         }
     }
 
-    /// <summary>常用档位模板（尿蛋白用 N+ 占位，自动展开到 1+…N+）。</summary>
+    /// <summary>常用档位模板（套用后自动将首个档位设为正常、其余档位设为异常）。</summary>
     [RelayCommand]
     private void ApplyCategoryTemplate(string? template)
     {
-        CategoriesText = template switch
+        var next = template switch
         {
             "urine" => "-,±,N+",
             "three" => "阴性,弱阳性,阳性",
             "two" => "阴性,阳性",
             _ => CategoriesText
         };
+
+        _suppressCategoryRebuild = true;
+        CategoriesText = next;
+        IsNPlusUsed = MetricCategorySerializer.ContainsPlusToken(next);
+        _suppressCategoryRebuild = false;
+
+        RebuildCategoryEditors(markRestAbnormal: true);
     }
 
     [RelayCommand]
@@ -464,7 +527,7 @@ public partial class MetricEditViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteAsync()
     {
-        if (_existing is null)
+        if (_existing is null || IsBusy)
         {
             return;
         }
@@ -478,8 +541,16 @@ public partial class MetricEditViewModel : ObservableObject
             return;
         }
 
-        await _metricService.DeleteMetricAsync(_existing.Id).ConfigureAwait(true);
-        await _navigator.GoBackAsync().ConfigureAwait(true);
+        IsBusy = true;
+        try
+        {
+            await _metricService.DeleteMetricAsync(_existing.Id).ConfigureAwait(true);
+            await _navigator.GoBackAsync().ConfigureAwait(true);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -578,6 +649,12 @@ public partial class MetricEditViewModel : ObservableObject
         if (double.TryParse(text.Trim(), styles, CultureInfo.CurrentCulture, out var parsed)
             || double.TryParse(text.Trim(), styles, CultureInfo.InvariantCulture, out parsed))
         {
+            if (double.IsNaN(parsed) || double.IsInfinity(parsed))
+            {
+                error = "请输入有效数字";
+                return false;
+            }
+
             value = parsed;
             return true;
         }

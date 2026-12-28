@@ -11,22 +11,25 @@
 
     <Grid RowDefinitions="Auto,*">
 
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Padding="16,10,16,4" ColumnSpacing="10">
+        <Grid Grid.Row="0"
+              ColumnDefinitions="*,Auto"
+              Padding="16,10,16,6"
+              ColumnSpacing="10"
+              MaximumWidthRequest="880">
             <Label Text="{Binding Subtitle}"
                    Style="{StaticResource Caption}"
                    VerticalOptions="Center" />
             <Button Grid.Column="1"
-                    Text="＋ 新建"
-                    HeightRequest="38"
-                    FontSize="13"
-                    CornerRadius="12"
-                    Padding="14,0"
+                    Text="＋ 新建指标"
+                    Style="{StaticResource CompactPrimaryButton}"
                     VerticalOptions="Center"
                     Command="{Binding AddCommand}" />
         </Grid>
 
         <ScrollView Grid.Row="1">
-            <VerticalStackLayout Padding="16,6,16,20" Spacing="12">
+            <VerticalStackLayout Padding="16,6,16,24"
+                                 Spacing="12"
+                                 MaximumWidthRequest="880">
 
                 <VerticalStackLayout Spacing="12" Padding="8,40" IsVisible="{Binding IsEmpty}">
                     <Label Text="该分类下还没有指标" FontSize="15" FontAttributes="Bold" HorizontalTextAlignment="Center" />
@@ -42,53 +45,85 @@
                                                           CommandParameter="{Binding .}" />
                                 </Border.GestureRecognizers>
 
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                    <controls:MetricTypeIcon MetricType="{Binding Metric.Type}"
-                                                             AccentColor="{Binding AccentColor}"
-                                                             VerticalOptions="Start" />
+                                <VerticalStackLayout Spacing="10">
+                                    <!-- 第一行：图标 + 指标名（独占宽度，不再与标签/按钮碰撞） -->
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                        <controls:MetricTypeIcon MetricType="{Binding Metric.Type}"
+                                                                 AccentColor="{Binding AccentColor}"
+                                                                 VerticalOptions="Center" />
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Name}"
+                                               FontSize="16"
+                                               FontAttributes="Bold"
+                                               LineBreakMode="WordWrap"
+                                               MaxLines="2"
+                                               VerticalOptions="Center" />
+                                    </Grid>
 
-                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                        <HorizontalStackLayout Spacing="8">
-                                            <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" VerticalOptions="Center" />
-                                            <Border Style="{StaticResource TagBorder}">
-                                                <Label Text="{Binding TypeName}" Style="{StaticResource TinyCaption}" />
-                                            </Border>
+                                    <!-- 第二行：类型徽章 + 关注切换（自适应换行） -->
+                                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Center">
+                                        <Border Style="{StaticResource TagBorder}" Margin="0,0,8,4">
+                                            <Label Text="{Binding TypeName}" Style="{StaticResource TinyCaption}" />
+                                        </Border>
 
-                                            <!-- 关注 / 取消关注（用 Button 确保点击不会被卡片手势吞掉） -->
-                                            <Button Text="{Binding FollowBadge}"
-                                                    FontSize="11"
-                                                    HeightRequest="26"
-                                                    Padding="8,0"
-                                                    CornerRadius="8"
-                                                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}"
-                                                    TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
-                                                    Command="{Binding Source={x:Reference Root}, Path=BindingContext.ToggleFollowCommand}"
-                                                    CommandParameter="{Binding .}">
-                                                <Button.Triggers>
-                                                    <DataTrigger TargetType="Button" Binding="{Binding IsFollowed}" Value="True">
-                                                        <Setter Property="TextColor" Value="{StaticResource Primary}" />
-                                                    </DataTrigger>
-                                                </Button.Triggers>
-                                            </Button>
-                                        </HorizontalStackLayout>
+                                        <Button Text="{Binding FollowBadge}"
+                                                FontSize="12"
+                                                HeightRequest="34"
+                                                MinimumHeightRequest="34"
+                                                Padding="10,0"
+                                                CornerRadius="10"
+                                                Margin="0,0,8,4"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource LightCardBackgroundAlt}, Dark={StaticResource DarkCardBackgroundAlt}}"
+                                                TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.ToggleFollowCommand}"
+                                                CommandParameter="{Binding .}">
+                                            <Button.Triggers>
+                                                <DataTrigger TargetType="Button" Binding="{Binding IsFollowed}" Value="True">
+                                                    <Setter Property="BackgroundColor"
+                                                            Value="{AppThemeBinding Light={StaticResource PrimarySoft}, Dark={StaticResource DarkPrimarySoft}}" />
+                                                    <Setter Property="TextColor"
+                                                            Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}" />
+                                                </DataTrigger>
+                                            </Button.Triggers>
+                                        </Button>
 
+                                        <Label Text="{Binding RecordCount, StringFormat='共 {0} 条记录'}"
+                                               Style="{StaticResource TinyCaption}"
+                                               Margin="0,0,0,4"
+                                               VerticalOptions="Center" />
+                                    </FlexLayout>
+
+                                    <!-- 元信息 -->
+                                    <VerticalStackLayout Spacing="2">
                                         <Label Text="{Binding UnitDisplay, StringFormat='单位：{0}'}" Style="{StaticResource Caption}" />
-                                        <Label Text="{Binding NormalRangeText, StringFormat='正常范围：{0}'}" Style="{StaticResource Caption}" />
-                                        <Label Text="{Binding RecordCount, StringFormat='共 {0} 条记录'}" Style="{StaticResource TinyCaption}" />
+                                        <Label Text="{Binding NormalRangeDisplayText}" Style="{StaticResource Caption}" />
                                     </VerticalStackLayout>
 
-                                    <VerticalStackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center">
-                                        <Button Text="编辑"
+                                    <BoxView HeightRequest="1"
+                                             Color="{AppThemeBinding Light={StaticResource LightDivider}, Dark={StaticResource DarkDivider}}" />
+
+                                    <!-- 底部操作行：记录 / 编辑 / 删除（清晰触控目标） -->
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                                        <Label Text="点击卡片查看趋势"
+                                               Style="{StaticResource TinyCaption}"
+                                               VerticalOptions="Center" />
+                                        <Button Grid.Column="1"
+                                                Text="记录"
+                                                Style="{StaticResource LinkButton}"
+                                                Command="{Binding Source={x:Reference Root}, Path=BindingContext.RecordCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="2"
+                                                Text="编辑"
                                                 Style="{StaticResource LinkButton}"
                                                 Command="{Binding Source={x:Reference Root}, Path=BindingContext.EditCommand}"
                                                 CommandParameter="{Binding .}" />
-                                        <Button Text="删除"
-                                                Style="{StaticResource LinkButton}"
-                                                TextColor="{StaticResource Danger}"
+                                        <Button Grid.Column="3"
+                                                Text="删除"
+                                                Style="{StaticResource DangerLinkButton}"
                                                 Command="{Binding Source={x:Reference Root}, Path=BindingContext.DeleteCommand}"
                                                 CommandParameter="{Binding .}" />
-                                    </VerticalStackLayout>
-                                </Grid>
+                                    </Grid>
+                                </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>

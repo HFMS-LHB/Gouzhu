@@ -25,6 +25,8 @@ public interface IHealthMetricService
         DateTime? to = null,
         CancellationToken cancellationToken = default);
 
+    Task<MetricRecord?> GetRecordAsync(string recordId, CancellationToken cancellationToken = default);
+
     Task<MetricRecord?> GetLatestRecordAsync(string metricId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyDictionary<string, MetricRecord>> GetLatestRecordsAsync(
@@ -195,6 +197,16 @@ public class HealthMetricService : IHealthMetricService
             .ConfigureAwait(false);
     }
 
+    public async Task<MetricRecord?> GetRecordAsync(string recordId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+
+        return await db.MetricRecords
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == recordId, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public async Task<MetricRecord?> GetLatestRecordAsync(string metricId, CancellationToken cancellationToken = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
@@ -264,6 +276,7 @@ public class HealthMetricService : IHealthMetricService
             existing.Value1 = record.Value1;
             existing.Value2 = record.Value2;
             existing.IsPositive = record.IsPositive;
+            existing.CategoryValue = record.CategoryValue;
             existing.Note = record.Note;
         }
 

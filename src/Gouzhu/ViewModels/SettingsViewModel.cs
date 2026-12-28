@@ -47,6 +47,15 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
+    [ObservableProperty]
+    private bool _hasStatusMessage;
+
+    public bool IsNotBusy => !IsBusy;
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(IsNotBusy));
+
+    partial void OnStatusMessageChanged(string value) => HasStatusMessage = !string.IsNullOrWhiteSpace(value);
+
     public void SyncThemeFlags()
     {
         IsSystemTheme = _themeService.Current == ThemeMode.System;
@@ -75,14 +84,6 @@ public partial class SettingsViewModel : ObservableObject
         SyncThemeFlags();
     }
 
-    /// <summary>已在最后一个标签页，向左滑不处理。</summary>
-    [RelayCommand]
-    private Task SwipeLeftAsync() => Task.CompletedTask;
-
-    /// <summary>手指向右滑 → 切到"指标"页。</summary>
-    [RelayCommand]
-    private Task SwipeRightAsync() => _navigator.GoToTabAsync(1);
-
     [RelayCommand]
     private async Task OpenBackupAsync()
     {
@@ -92,6 +93,11 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ResetDemoDataAsync()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         var confirmed = await _dialogService
             .ConfirmAsync("载入示例数据", "将清空现有全部指标与记录，并写入示例数据。是否继续？", "继续", "取消")
             .ConfigureAwait(true);
@@ -116,6 +122,11 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task LoadDefaultMetricsAsync()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         var confirmed = await _dialogService
             .ConfirmAsync(
                 "载入默认指标",
@@ -147,6 +158,11 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ClearAllDataAsync()
     {
+        if (IsBusy)
+        {
+            return;
+        }
+
         var confirmed = await _dialogService
             .ConfirmAsync("清空数据", "将删除全部指标与记录，且不可恢复。是否继续？", "清空", "取消")
             .ConfigureAwait(true);
