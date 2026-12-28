@@ -47,6 +47,66 @@
             <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="Transparent" />
             <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#146C4FC4" />
             <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#226C4FC4" />
+
+            <!-- 统一窗口标题栏与侧边栏明暗底色，避免标题栏左右分色与深色模式黑条 -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <Color x:Key="SystemAccentColor">#6C4FC4</Color>
+                    <Color x:Key="SystemAccentColorLight1">#8B6FE0</Color>
+                    <Color x:Key="SystemAccentColorLight2">#B39BFF</Color>
+                    <Color x:Key="SystemAccentColorLight3">#EFEBFB</Color>
+                    <Color x:Key="SystemAccentColorDark1">#5A3FB0</Color>
+                    <Color x:Key="SystemAccentColorDark2">#4E359B</Color>
+                    <Color x:Key="SystemAccentColorDark3">#3E2880</Color>
+
+                    <SolidColorBrush x:Key="WindowCaptionBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="WindowCaptionBackgroundDisabled" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="WindowCaptionForeground" Color="#1A1D2B" />
+                    <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#F5F6FA" />
+                    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#E5E8F0" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Dark">
+                    <Color x:Key="SystemAccentColor">#B39BFF</Color>
+                    <Color x:Key="SystemAccentColorLight1">#C8B5FF</Color>
+                    <Color x:Key="SystemAccentColorLight2">#DDD2FF</Color>
+                    <Color x:Key="SystemAccentColorLight3">#EFEBFB</Color>
+                    <Color x:Key="SystemAccentColorDark1">#8B6FE0</Color>
+                    <Color x:Key="SystemAccentColorDark2">#6C4FC4</Color>
+                    <Color x:Key="SystemAccentColorDark3">#5A3FB0</Color>
+
+                    <SolidColorBrush x:Key="WindowCaptionBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="WindowCaptionBackgroundDisabled" Color="#171A23" />
+                    <SolidColorBrush x:Key="WindowCaptionForeground" Color="#F3F4F8" />
+                    <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#12141B" />
+                    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#2A2F40" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Default">
+                    <Color x:Key="SystemAccentColor">#B39BFF</Color>
+                    <Color x:Key="SystemAccentColorLight1">#C8B5FF</Color>
+                    <Color x:Key="SystemAccentColorLight2">#DDD2FF</Color>
+                    <Color x:Key="SystemAccentColorLight3">#EFEBFB</Color>
+                    <Color x:Key="SystemAccentColorDark1">#8B6FE0</Color>
+                    <Color x:Key="SystemAccentColorDark2">#6C4FC4</Color>
+                    <Color x:Key="SystemAccentColorDark3">#5A3FB0</Color>
+
+                    <SolidColorBrush x:Key="WindowCaptionBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="WindowCaptionBackgroundDisabled" Color="#171A23" />
+                    <SolidColorBrush x:Key="WindowCaptionForeground" Color="#F3F4F8" />
+                    <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#171A23" />
+                    <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#12141B" />
+                    <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#2A2F40" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </maui:MauiWinUIApplication.Resources>
 
