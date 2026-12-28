@@ -4,19 +4,23 @@ using Gouzhu.Views;
 namespace Gouzhu;
 
 /// <summary>
-/// 应用外壳：统一采用侧边栏菜单（移动端为抽屉模式，不占用底部空间；桌面宽屏自动锁定为常驻左侧栏）。
-/// 页面实例统一由 DI 容器创建，避免在 XAML 中直接 new 页面。
+/// 应用外壳：统一采用侧边栏菜单（4 个平等的一级独立页面：健康总览 / 指标管理 / 备份与恢复 / 设置）。
+/// 移动端为抽屉模式，不占用底部空间；桌面宽屏自动锁定为常驻左侧栏。
+/// 首次加载后静默触发启动更新检测（24 小时节流）。
 /// </summary>
 public partial class AppShell : Shell
 {
     private const double DesktopSidebarBreakpoint = 820;
+    private readonly AppUpdateCoordinator _updateCoordinator;
 
     public AppShell(
         DashboardPage dashboardPage,
         MetricsPage metricsPage,
+        BackupPage backupPage,
         SettingsPage settingsPage,
-        INavigator navigator)
+        AppUpdateCoordinator updateCoordinator)
     {
+        _updateCoordinator = updateCoordinator;
         InitializeComponent();
 
         FooterVersionLabel.Text = $"苟住 v{AppInfo.Current.VersionString} · 本地隐私优先";
@@ -53,6 +57,21 @@ public partial class AppShell : Shell
 
         Items.Add(new FlyoutItem
         {
+            Title = "备份与恢复",
+            Route = "backup",
+            Items =
+            {
+                new ShellContent
+                {
+                    Title = "备份与恢复",
+                    Route = "backup-home",
+                    Content = backupPage
+                }
+            }
+        });
+
+        Items.Add(new FlyoutItem
+        {
             Title = "设置",
             Route = "settings",
             Items =
@@ -66,27 +85,15 @@ public partial class AppShell : Shell
             }
         });
 
-        Items.Add(new MenuItem
-        {
-            Text = "备份与恢复",
-            Command = new Command(async () =>
-            {
-                if (FlyoutBehavior != FlyoutBehavior.Locked)
-                {
-                    FlyoutIsPresented = false;
-                }
-
-                if (Navigation.NavigationStack.LastOrDefault() is BackupPage)
-                {
-                    return;
-                }
-
-                await navigator.GoToBackupAsync().ConfigureAwait(true);
-            })
-        });
-
         UpdateAdaptiveFlyout();
         SizeChanged += (_, _) => UpdateAdaptiveFlyout();
+        Loaded += OnShellLoaded;
+    }
+
+    private void OnShellLoaded(object? sender, EventArgs e)
+    {
+        Loaded -= OnShellLoaded;
+        _ = _updateCoordinator.TryStartupCheckAsync();
     }
 
     private void UpdateAdaptiveFlyout()

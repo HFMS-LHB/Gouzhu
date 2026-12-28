@@ -23,7 +23,9 @@ public interface INavigator
 
     Task GoToBackupAsync();
 
-    /// <summary>切换到指定主导航页（0=健康，1=指标，2=设置）。</summary>
+    Task GoToSettingsAsync();
+
+    /// <summary>切换到指定主导航页（0=健康总览，1=指标管理，2=备份与恢复，3=设置）。</summary>
     Task GoToTabAsync(int tabIndex);
 
     Task GoBackAsync();
@@ -102,8 +104,18 @@ public class AppNavigator : INavigator
 
     public async Task GoToBackupAsync()
     {
-        var page = _services.GetRequiredService<BackupPage>();
-        await PushAsync(page).ConfigureAwait(true);
+        if (Shell.Current is not null)
+        {
+            await Shell.Current.GoToAsync("//backup").ConfigureAwait(true);
+        }
+    }
+
+    public async Task GoToSettingsAsync()
+    {
+        if (Shell.Current is not null)
+        {
+            await Shell.Current.GoToAsync("//settings").ConfigureAwait(true);
+        }
     }
 
     public async Task GoToTabAsync(int tabIndex)
@@ -113,7 +125,7 @@ public class AppNavigator : INavigator
             return;
         }
 
-        var routes = new[] { "//dashboard", "//metrics", "//settings" };
+        var routes = new[] { "//dashboard", "//metrics", "//backup", "//settings" };
 
         if (tabIndex < 0 || tabIndex >= routes.Length)
         {

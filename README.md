@@ -43,7 +43,8 @@
 - **本地自动备份**：数据变动后自动备份；默认保留 **10** 份（可设 1~100）；支持自定义备份文件夹
 - 手动立即备份、备份列表分页（默认最近 5 条，可展开全部）、恢复（二次确认）、删除
 - **WebDAV 云端备份**：坚果云 / Nextcloud 等，备份文件使用 **AES-256-GCM + PBKDF2-SHA256** 加密后上传，支持测试连接、上传、云端列表与**从云端恢复**
-- 凭据与加密口令保存在系统安全存储中
+- **备份与恢复**：独立的一级侧边栏页面，集中管理本地自动备份与 WebDAV 加密云同步
+- **应用内自动更新检测**：启动时按 24 小时节流静默检测 GitHub Release（优先读取 `update-manifest.json`，自动兼容回退 Releases API），支持可选 GitHub 加速前缀与失效直连回退、SHA-256 完整性校验、版本忽略及一键唤起 Windows MSIX / Android APK 安装器
 
 ![指标管理](doc/images/metrics-light.png)
 
@@ -161,17 +162,33 @@ MSIX 需要先安装 `.cer` 到「本地计算机 → 受信任人」，否则�
 
 - **打 tag 发布**：推送 `v*` 标签（如 `v1.0.0`）后，自动构建并创建 GitHub Release，产物命名：
 
-  | 平台 | 产物 |
+  | 平台 / 文件 | 产物 |
   | --- | --- |
   | Android（arm64 APK） | `Gouzhu-<version>-android-arm64v8.apk` |
   | Windows（x64，自签名 MSIX） | `Gouzhu-<version>-windows-x64.msix` |
   | Windows 证书 | `Gouzhu-<version>-windows-x64.cer` |
+  | 自动更新清单 / 校验和 | `update-manifest.json`、`SHA256SUMS.txt` |
 
 - MSIX 采用 **self-contained** 打包（内置 .NET 运行时与 Windows App SDK，约 120 MB），目标机器无需预装运行时
-- Windows 端为自签名证书，安装前需先把 `.cer` 装进「本地计算机 → 受信任人」
-
+- Windows 与 Android 均优先使用 GitHub Secrets **长期固定签名密钥**（未配置时自动回退临时自签名 / 缓存 debug keystore）：配置后新电脑只需首次安装 `.cer`，后续发版可直接覆盖升级，无需重装证书
 - **手动触发**：Actions 页面 `Run workflow` 只上传 Artifact（版本号自动使用 `0.0.<run_number>`），不创建 Release
-- Windows 证书在 CI 中现场生成（`CN=Gouzhu`）；Android 优先使用 GitHub Secrets 固定签名密钥（避免 Actions 缓存 7 天过期导致无法覆盖安装），未配置时自动回退到缓存的 debug keystore
+
+#### 配置 Windows 长期签名证书（推荐，10 年有效期）
+
+1. 在本机运行项目提供的脚本（交互式输入强密码，默认输出到 `Desktop\gouzhu-win-cert`，**切勿提交到仓库**）：
+
+```powershell
+pwsh -File tools/new-windows-signing-cert.ps1
+```
+
+脚本会自动生成 `CN=Gouzhu`（与 `Package.appxmanifest` 的 `Publisher` 一致）的 10 年期代码签名证书，导出 `GouzhuSigning.pfx` 和 `Gouzhu.cer`，并把 `.pfx` 的单行 Base64 复制到剪贴板。
+
+2. 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 中添加：
+
+   | Secret 名称 | 说明 |
+   | --- | --- |
+   | `WINDOWS_CERT_BASE64` | 脚本复制到剪贴板的 `.pfx` 单行 Base64 字符串 |
+   | `WINDOWS_CERT_PASSWORD` | 生成 `.pfx` 时设置的强密码 |
 
 #### 配置 Android 固定签名密钥（推荐）
 

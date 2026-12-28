@@ -1,6 +1,7 @@
 name: release
 
-# 打 tag（v*）时构建并发布 GitHub Release；手动触发只出 artifact，不创建 Release
+# 打 tag（v*）时构建并发布 GitHub Release（含 update-manifest.json 与 SHA256SUMS.txt）；
+# 手动触发（workflow_dispatch）只出 artifact，不创建 Release
 on:
   push:
     tags: ['v*']
@@ -43,7 +44,7 @@ jobs:
               exit 1
             fi
             keystore_path="${RUNNER_TEMP}/android-release.keystore"
-            printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 --decode > "${keystore_path}"
+            printf '%s' "${ANDROID_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 --decode > "${keystore_path}"
             chmod 600 "${keystore_path}"
             echo "mode=release" >> "$GITHUB_OUTPUT"
             echo "keystore_path=${keystore_path}" >> "$GITHUB_OUTPUT"
@@ -113,7 +114,7 @@ jobs:
           path: '**/*-Signed.apk'
           if-no-files-found: error
 
-  # Windows：CI 现场生成自签名证书（CN 必须与 Package.appxmanifest 的 Publisher 一致），出 x64 MSIX
+  # Windows：优先使用 GitHub Secrets 固定 10 年期自签名证书（CN=Gouzhu），未配置时回退现场生成临时证书；出 x64 MSIX + .cer
   windows:
     runs-on: windows-latest
     steps:
@@ -137,47 +138,129 @@ jobs:
           }
           "display=$display" >> $env:GITHUB_OUTPUT
 
-      - name: Create self-signed certificate
+      # 优先使用 GitHub Secrets 中的固定自签名证书，避免每次发布变更证书指纹导致重复安装 .cer；
+      # 未配置 WINDOWS_CERT_BASE64 时自动回退到现场生成临时自签名证书。
+      # 证书 Subject 必须与 Package.appxmanifest 的 Publisher 一致（CN=Gouzhu）。
+      - name: Prepare Windows signing
         shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          CERT_PASS: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
-          $cert = New-SelfSignedCertificate -Type Custom `
-            -Subject 'CN=Gouzhu' `
-            -KeyUsage DigitalSignature `
-            -FriendlyName 'Gouzhu Self Signed' `
-            -CertStoreLocation 'Cert:\CurrentUser\My' `
-            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-          # 直接用证书指纹签名（证书已在当前用户证书库，避免 PFX 导入导致的 APPX0105/0107 警告）
-          "THUMB=$($cert.Thumbprint)" >> $env:GITHUB_ENV
-          Export-Certificate -Cert $cert -FilePath (Join-Path $env:GITHUB_WORKSPACE 'Gouzhu.cer') | Out-Null
+          $ErrorActionPreference = 'Stop'
+          $certPath = Join-Path $env:RUNNER_TEMP 'windows-signing.pfx'
+          $cerPath = Join-Path $env:GITHUB_WORKSPACE 'Gouzhu.cer'
+
+          if (-not [string]::IsNullOrWhiteSpace($env:CERT_B64)) {
+            if ([string]::IsNullOrWhiteSpace($env:CERT_PASS)) {
+              Write-Host '::error::已配置 WINDOWS_CERT_BASE64，但缺少 WINDOWS_CERT_PASSWORD。'
+              exit 1
+            }
+            $cleanB64 = $env:CERT_B64 -replace '\s+', ''
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($cleanB64))
+            $pfxPass = $env:CERT_PASS
+            $secPass = ConvertTo-SecureString -String $pfxPass -Force -AsPlainText
+            $imported = Import-PfxCertificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\My' -Password $secPass
+            $cert = $imported | Where-Object { $_.HasPrivateKey } | Select-Object -First 1
+            if (-not $cert) {
+              Write-Host '::error::WINDOWS_CERT_BASE64 中未找到包含私钥的证书。'
+              exit 1
+            }
+            if ($cert.Subject -notmatch '(^|,\s*)CN=Gouzhu(,|$)') {
+              Write-Host "::error::固定证书 Subject ($($cert.Subject)) 与清单 Publisher (CN=Gouzhu) 不一致。"
+              exit 1
+            }
+            Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+            Write-Host "使用 GitHub Secrets 中的固定 Windows 签名证书（指纹：$($cert.Thumbprint)，到期：$($cert.NotAfter.ToString('yyyy-MM-dd'))）。"
+          } else {
+            Write-Host '::warning::未配置 WINDOWS_CERT_BASE64，回退到现场生成临时自签名证书（每次发布指纹均不同，升级前需重新安装 .cer）。'
+            $cert = New-SelfSignedCertificate -Type Custom `
+              -Subject 'CN=Gouzhu' `
+              -KeyUsage DigitalSignature `
+              -FriendlyName 'Gouzhu Self Signed' `
+              -CertStoreLocation 'Cert:\CurrentUser\My' `
+              -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+            $pfxPass = 'GouzhuPfx!2026'
+            $secPass = ConvertTo-SecureString -String $pfxPass -Force -AsPlainText
+            Export-PfxCertificate -Cert $cert -FilePath $certPath -Password $secPass | Out-Null
+            Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+          }
+
+          "PFX_PASS=$pfxPass" >> $env:GITHUB_ENV
+          "PFX_PATH=$certPath" >> $env:GITHUB_ENV
+          "PFX_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
 
       - name: Publish x64 MSIX
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $msixDir = Join-Path $env:GITHUB_WORKSPACE 'msix-out'
+          New-Item -ItemType Directory -Force -Path $msixDir | Out-Null
+
           dotnet publish src/Gouzhu/Gouzhu.csproj `
             -f net11.0-windows10.0.19041.0 `
             -c Release `
+            -p:RuntimeIdentifier=win-x64 `
             -p:WindowsPackageType=MSIX `
             -p:WindowsAppSDKSelfContained=true `
             -p:SelfContained=true `
+            -p:EnableMsixTooling=true `
             -p:GenerateAppxPackageOnBuild=true `
             -p:UapAppxPackageBuildMode=SideloadOnly `
             -p:AppxBundle=Never `
+            -p:AppxPackageDir="$msixDir\" `
             -p:AppxPackageSigningEnabled=true `
-            -p:PackageCertificateThumbprint=$env:THUMB `
+            -p:PackageCertificateThumbprint=$env:PFX_THUMBPRINT `
+            -p:PackageCertificateKeyFile="$env:PFX_PATH" `
+            "-p:PackageCertificatePassword=$env:PFX_PASS" `
             -p:ApplicationDisplayVersion=${{ steps.ver.outputs.display }} `
             -p:ApplicationVersion=${{ github.run_number }}
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # 仅选取应用本体 x64 MSIX，排除 Dependencies 目录中的依赖包并校验清单
+          $msix = Get-ChildItem -Path $msixDir -Recurse -File -Filter 'Gouzhu*_x64.msix' |
+            Where-Object { $_.FullName -notmatch '[\\/]Dependencies[\\/]' } |
+            Select-Object -First 1
+          if (-not $msix) {
+            Write-Error "未找到应用本体 x64 MSIX 产物：$msixDir"
+            Get-ChildItem -Path $msixDir -Recurse | Select-Object FullName
+            exit 1
+          }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($msix.FullName)
+          try {
+            $sr = New-Object System.IO.StreamReader($zip.GetEntry('AppxManifest.xml').Open())
+            [xml]$manifest = $sr.ReadToEnd()
+            $sr.Close()
+          } finally {
+            $zip.Dispose()
+          }
+          $identity = $manifest.Package.Identity
+          Write-Host "Verified MSIX: $($msix.Name) | Name=$($identity.Name) | Arch=$($identity.ProcessorArchitecture) | Version=$($identity.Version)"
+          if ($identity.Name -ne 'com.gouzhu.app' -or $identity.ProcessorArchitecture -ne 'x64') {
+            Write-Error "MSIX 清单校验失败：Name=$($identity.Name), Arch=$($identity.ProcessorArchitecture)"
+            exit 1
+          }
+          Copy-Item -Path $msix.FullName -Destination (Join-Path $env:GITHUB_WORKSPACE 'Gouzhu.msix') -Force
+
+      - name: Clean up temporary certificate
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:PFX_PATH -and (Test-Path $env:PFX_PATH)) {
+            Remove-Item -Force $env:PFX_PATH
+          }
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
-            **/*.msix
-            **/*.appx
+            Gouzhu.msix
             Gouzhu.cer
           if-no-files-found: error
 
-  # 打 tag 时把两个平台产物挂到 GitHub Release，并统一命名
+  # 打 tag 时把两个平台产物挂到 GitHub Release，并生成 update-manifest.json 与 SHA256SUMS.txt
   release:
     needs: [android, windows]
     if: startsWith(github.ref, 'refs/tags/')
@@ -188,23 +271,103 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Rename artifacts
+      - name: Rename artifacts and generate update manifest
+        id: pkg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          REPO_SLUG: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
         run: |
           set -euo pipefail
-          ver="${GITHUB_REF_NAME#v}"
+          ver="${RELEASE_TAG#v}"
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
           mkdir -p out
 
           apk=$(find dist -name '*-Signed.apk' | head -n1)
-          msix=$(find dist \( -name '*.msix' -o -name '*.appx' \) | head -n1)
+          msix="dist/Gouzhu.msix"
           test -n "$apk"  && cp "$apk"  "out/Gouzhu-${ver}-android-arm64v8.apk"
-          test -n "$msix" && cp "$msix" "out/Gouzhu-${ver}-windows-x64.msix"
+          test -f "$msix" && cp "$msix" "out/Gouzhu-${ver}-windows-x64.msix"
           [ -f dist/Gouzhu.cer ] && cp dist/Gouzhu.cer "out/Gouzhu-${ver}-windows-x64.cer"
 
+          # 获取与 GitHub Release 一致的自动生成更新说明（失败不阻塞发布）
+          notes=""
+          if command -v gh >/dev/null 2>&1; then
+            notes=$(gh api "repos/${REPO_SLUG}/releases/generate-notes" -f "tag_name=${RELEASE_TAG}" --jq '.body' 2>/dev/null || true)
+          fi
+          export RELEASE_VERSION="${ver}"
+          export RELEASE_NOTES="${notes}"
+
+          python3 - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          out_dir = Path("out")
+          version = os.environ["RELEASE_VERSION"]
+          tag = os.environ["RELEASE_TAG"]
+          repo = os.environ["REPO_SLUG"]
+          server_url = os.environ["SERVER_URL"].rstrip("/")
+          notes = os.environ.get("RELEASE_NOTES", "").strip()
+          prerelease = "-" in version
+
+          def sha256_file(path: Path) -> str:
+              h = hashlib.sha256()
+              with path.open("rb") as f:
+                  for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          platform_files = {
+              "windows-x64": out_dir / f"Gouzhu-{version}-windows-x64.msix",
+              "android-arm64": out_dir / f"Gouzhu-{version}-android-arm64v8.apk",
+          }
+
+          assets = {}
+          for key, file_path in platform_files.items():
+              if file_path.is_file():
+                  assets[key] = {
+                      "fileName": file_path.name,
+                      "downloadUrl": f"{server_url}/{repo}/releases/download/{tag}/{file_path.name}",
+                      "size": file_path.stat().st_size,
+                      "sha256": sha256_file(file_path),
+                  }
+
+          manifest = {
+              "schemaVersion": 1,
+              "version": version,
+              "tag": tag,
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "prerelease": prerelease,
+              "releaseUrl": f"{server_url}/{repo}/releases/tag/{tag}",
+              "notes": notes,
+              "assets": assets,
+          }
+
+          (out_dir / "update-manifest.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+
+          checksum_lines = []
+          for file_path in sorted(out_dir.iterdir()):
+              if file_path.is_file() and file_path.name not in ("update-manifest.json", "SHA256SUMS.txt"):
+                  checksum_lines.append(f"{sha256_file(file_path)}  {file_path.name}")
+          (out_dir / "SHA256SUMS.txt").write_text(
+              "\n".join(checksum_lines) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
           ls -lh out
+          cat out/update-manifest.json
 
       - uses: softprops/action-gh-release@v2
         with:
           files: out/**
+          prerelease: ${{ contains(steps.pkg.outputs.version, '-') }}
           generate_release_notes: true
           # body 会拼接在自动生成的 Release Notes 之前
           body: |
@@ -216,6 +379,6 @@ jobs:
 
             **Windows（x64 MSIX）**
             - MSIX 已内置 .NET 运行时与 Windows App SDK，无需额外安装运行时
-            - 使用自签名证书，安装前先双击 `Gouzhu-<版本>-windows-x64.cer`，
+            - 使用自签名证书，新电脑首次安装前先双击 `Gouzhu-<版本>-windows-x64.cer`，
               选择「安装证书」→「本地计算机」→「受信任人」，完成后再安装 `.msix`
-            - 未安装证书会出现「证书链不受信任」或「应用包签名无效」提示
+            - 配置长期固定签名证书后，后续版本更新无需重复安装 `.cer`，可直接覆盖升级

@@ -12,9 +12,17 @@ public partial class SettingsPage : ContentPage
         BindingContext = _viewModel = viewModel;
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-        _viewModel.SyncThemeFlags();
+
+        try
+        {
+            await _viewModel.OnAppearingAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"加载设置页失败: {ex}");
+        }
     }
 }

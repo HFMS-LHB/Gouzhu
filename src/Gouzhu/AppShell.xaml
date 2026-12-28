@@ -52,7 +52,7 @@
         </Grid>
     </Shell.FlyoutHeader>
 
-    <!-- 侧边栏导航项模板（矢量图标 + 选中高亮） -->
+    <!-- 侧边栏导航项模板（4 个平等的一级独立页面：健康总览 / 指标管理 / 备份与恢复 / 设置） -->
     <Shell.ItemTemplate>
         <DataTemplate x:DataType="BaseShellItem">
             <Grid Padding="12,3">
@@ -132,6 +132,23 @@
                                 </Path.Triggers>
                             </Path>
 
+                            <!-- 备份与恢复：云端备份 -->
+                            <Path Data="M7 17.5 C4.5 17.5 3 15.8 3 13.5 C3 11.5 4.4 9.8 6.4 9.5 C7.1 6.5 9.7 4.5 12.8 4.5 C16.3 4.5 19.1 7.1 19.4 10.5 C20.9 11.1 21.8 12.5 21.8 14.1 C21.8 16 20.2 17.5 18.2 17.5 H7 Z M12 15 V10.5 M9.8 12.7 L12 10.5 L14.2 12.7"
+                                  Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}"
+                                  StrokeThickness="1.8"
+                                  StrokeLineCap="Round"
+                                  StrokeLineJoin="Round"
+                                  Aspect="Uniform"
+                                  WidthRequest="19"
+                                  HeightRequest="19"
+                                  IsVisible="False">
+                                <Path.Triggers>
+                                    <DataTrigger TargetType="Path" Binding="{Binding Route}" Value="backup">
+                                        <Setter Property="IsVisible" Value="True" />
+                                    </DataTrigger>
+                                </Path.Triggers>
+                            </Path>
+
                             <!-- 设置：调节滑杆 -->
                             <Path Data="M4 6 H20 M4 12 H20 M4 18 H20 M8 4 V8 M16 10 V14 M11 16 V20"
                                   Stroke="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryTextDark}}"
@@ -159,38 +176,6 @@
             </Grid>
         </DataTemplate>
     </Shell.ItemTemplate>
-
-    <!-- 快捷菜单项模板（MAUI Shell 内部将其包装为 MenuShellItem/BaseShellItem，标题属性为 Title） -->
-    <Shell.MenuItemTemplate>
-        <DataTemplate x:DataType="BaseShellItem">
-            <Grid Padding="12,3">
-                <Border StrokeThickness="0"
-                        StrokeShape="RoundRectangle 12"
-                        Padding="15,11"
-                        MinimumHeightRequest="44"
-                        BackgroundColor="Transparent"
-                        SemanticProperties.Description="{Binding Title}">
-                    <Grid ColumnDefinitions="22,*" ColumnSpacing="10">
-                        <Path Data="M12 3 V14 M7.5 9.5 L12 14 L16.5 9.5 M4 17 V19 C4 20.1 4.9 21 6 21 H18 C19.1 21 20 20.1 20 19 V17"
-                              Stroke="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
-                              StrokeThickness="1.8"
-                              StrokeLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Aspect="Uniform"
-                              WidthRequest="18"
-                              HeightRequest="18"
-                              HorizontalOptions="Center"
-                              VerticalOptions="Center" />
-                        <Label Grid.Column="1"
-                               Text="{Binding Title}"
-                               FontSize="14"
-                               TextColor="{AppThemeBinding Light={StaticResource LightTextSecondary}, Dark={StaticResource DarkTextSecondary}}"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Border>
-            </Grid>
-        </DataTemplate>
-    </Shell.MenuItemTemplate>
 
     <!-- 侧边栏底部版本信息 -->
     <Shell.FlyoutFooter>

@@ -1,6 +1,7 @@
 using Gouzhu.Data;
 using Gouzhu.Helpers;
 using Gouzhu.Services;
+using Gouzhu.Services.Updates;
 using Gouzhu.ViewModels;
 using Gouzhu.Views;
 using LiveChartsCore.SkiaSharpView.Maui;
@@ -55,15 +56,25 @@ public static class MauiProgram
         builder.Services.AddSingleton<IBackupSettingsService, BackupSettingsService>();
         builder.Services.AddSingleton<IBackupService, BackupService>();
 
-        // ===== 标签页（常驻） =====
+        // ===== 应用内自动更新 =====
+        var updateSettingsPath = Path.Combine(FileSystem.AppDataDirectory, "update-settings.json");
+        var updateCacheDir = Path.Combine(FileSystem.CacheDirectory, "updates");
+        builder.Services.AddSingleton<IAppUpdateSettingsStore>(_ => new AppUpdateSettingsStore(updateSettingsPath));
+        builder.Services.AddSingleton<IAppUpdateService>(_ => new AppUpdateService(updateCacheDir));
+        builder.Services.AddSingleton<IAppUpdateInstaller, PlatformAppUpdateInstaller>();
+        builder.Services.AddSingleton<AppUpdateCoordinator>();
+
+        // ===== 侧边栏一级独立页面（常驻） =====
         builder.Services.AddSingleton<DashboardViewModel>();
         builder.Services.AddSingleton<MetricsViewModel>();
+        builder.Services.AddSingleton<BackupViewModel>();
         builder.Services.AddSingleton<SettingsViewModel>();
         builder.Services.AddSingleton<DashboardPage>();
         builder.Services.AddSingleton<MetricsPage>();
+        builder.Services.AddSingleton<BackupPage>();
         builder.Services.AddSingleton<SettingsPage>();
 
-        // ===== 导航页面（每次进入重新创建） =====
+        // ===== 二级导航页面（每次进入重新创建） =====
         builder.Services.AddTransient<MetricDetailViewModel>();
         builder.Services.AddTransient<MetricDetailPage>();
         builder.Services.AddTransient<MetricEditViewModel>();
@@ -74,8 +85,6 @@ public static class MauiProgram
         builder.Services.AddTransient<MetricsGroupPage>();
         builder.Services.AddTransient<GroupManageViewModel>();
         builder.Services.AddTransient<GroupManagePage>();
-        builder.Services.AddTransient<BackupViewModel>();
-        builder.Services.AddTransient<BackupPage>();
 
         builder.Services.AddSingleton<AppShell>();
 

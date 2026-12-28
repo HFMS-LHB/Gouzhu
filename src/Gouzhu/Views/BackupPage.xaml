@@ -4,16 +4,22 @@
              xmlns:vm="clr-namespace:Gouzhu.ViewModels"
              xmlns:models="clr-namespace:Gouzhu.Models"
              xmlns:behaviors="clr-namespace:Gouzhu.Behaviors"
+             xmlns:controls="clr-namespace:Gouzhu.Controls"
              x:Class="Gouzhu.Views.BackupPage"
              x:DataType="vm:BackupViewModel"
              x:Name="Root"
-             Shell.TabBarIsVisible="False"
+             Shell.NavBarIsVisible="False"
              Title="备份与恢复">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="16,12,16,28"
-                             Spacing="14"
-                             MaximumWidthRequest="720">
+    <Grid RowDefinitions="Auto,*">
+        <controls:PageHeaderBar Grid.Row="0"
+                                Padding="16,12,16,6"
+                                Title="备份与恢复" />
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="16,8,16,28"
+                                 Spacing="14"
+                                 MaximumWidthRequest="720">
 
             <!-- 顶部状态与进度条（操作结果即时可见，含成功/错误语义区分） -->
             <Grid ColumnDefinitions="*,Auto" Padding="4,0">
@@ -252,6 +258,7 @@
                     <Label Text="云端还没有备份文件" Style="{StaticResource TinyCaption}" IsVisible="{Binding NoRemoteBackups}" />
                 </VerticalStackLayout>
             </Border>
-        </VerticalStackLayout>
-    </ScrollView>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
 </ContentPage>
